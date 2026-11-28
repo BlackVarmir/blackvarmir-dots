@@ -150,19 +150,19 @@ Scope {
         Rectangle {
             id: card
             anchors.fill: parent
-            implicitWidth: strip.contentWidth + 36
+            implicitWidth: Math.max(strip.contentWidth, hints.implicitWidth) + 36
             implicitHeight: 224
             radius: 22
-            color: Theme.glass
+            color: Qt.rgba(17 / 255, 17 / 255, 19 / 255, 0.94)
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.1)
+            border.color: Qt.rgba(1, 1, 1, 0.18)
 
             ListView {
                 id: strip
                 anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.margins: 18
+                anchors.topMargin: 18
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(contentWidth, parent.width - 36)
                 height: 160
                 orientation: ListView.Horizontal
                 spacing: 8
@@ -186,6 +186,7 @@ Scope {
             }
 
             Row {
+                id: hints
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 12
@@ -199,12 +200,12 @@ Scope {
                             width: key.implicitWidth + 12
                             height: 18
                             radius: 5
-                            color: Qt.rgba(1, 1, 1, 0.08)
+                            color: Qt.rgba(1, 1, 1, 0.16)
                             Text {
                                 id: key
                                 anchors.centerIn: parent
                                 text: modelData[0]
-                                color: Theme.textMuted
+                                color: Theme.text
                                 font.family: Theme.mono
                                 font.pixelSize: 11
                             }
@@ -212,7 +213,7 @@ Scope {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData[1]
-                            color: Theme.textSubtle
+                            color: Theme.textMuted
                             font.family: Theme.font
                             font.pixelSize: 12
                         }
