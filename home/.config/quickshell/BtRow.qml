@@ -17,6 +17,17 @@ Rectangle {
     border.width: device.connected ? 1 : 0
     border.color: Theme.accentBorder
 
+    // Після спарювання одразу підключаємо — інакше миша/навушники лишаються «спареними», але не працюють
+    Connections {
+        target: row.device
+        function onPairedChanged() {
+            if (row.device.paired && !row.device.connected) {
+                row.device.trusted = true;
+                row.device.connect();
+            }
+        }
+    }
+
     MouseArea {
         id: area
         anchors.fill: parent

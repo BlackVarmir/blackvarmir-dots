@@ -7,6 +7,7 @@ networkmanager
 wireguard-tools
 bluez
 bluez-utils
+bluez-tools
 pipewire
 pipewire-pulse
 pipewire-alsa
