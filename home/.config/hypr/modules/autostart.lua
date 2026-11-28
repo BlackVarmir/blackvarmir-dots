@@ -34,6 +34,8 @@ hl.on("hyprland.start", function()
 
     -- Агент автентифікації (вікно пароля для pkexec, налаштувань системи тощо)
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
+    -- Агент Bluetooth: без нього миші/клавіатури (PIN, Just Works) не спарюються
+    hl.exec_cmd("command -v bt-agent >/dev/null && exec bt-agent -c NoInputNoOutput")
 
     -- Історія буфера обміну (текст і картинки)
     -- Історія буфера: 500 записів (паролі, позначені менеджерами як приховані, не зберігаються)
