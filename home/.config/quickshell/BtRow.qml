@@ -73,16 +73,19 @@ Rectangle {
 
         VButton {
             visible: !row.busy
-            variant: row.device.connected ? "ghost" : "secondary"
-            text: row.device.connected ? Tr.t("bt.disconnect") : row.device.paired ? Tr.t("bt.connect") : Tr.t("bt.pair")
+            // Підключений, але не спарений (так буває, коли пристрій сам пристукав раніше за агент):
+            // звуку/введення не буде, поки не спарити — тож пропонуємо саме це
+            readonly property bool needsPair: !row.device.paired
+            variant: row.device.connected && !needsPair ? "ghost" : "secondary"
+            text: needsPair ? Tr.t("bt.pair") : row.device.connected ? Tr.t("bt.disconnect") : Tr.t("bt.connect")
             onClicked: {
-                if (row.device.connected) {
-                    row.device.disconnect();
-                } else if (row.device.paired) {
-                    row.device.connect();
-                } else {
+                if (needsPair) {
                     row.device.trusted = true;
                     row.device.pair();
+                } else if (row.device.connected) {
+                    row.device.disconnect();
+                } else {
+                    row.device.connect();
                 }
             }
         }
