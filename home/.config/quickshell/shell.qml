@@ -19,6 +19,7 @@ ShellRoot {
     Notifications {}
     SettingsWindow {}
     Osd {}
+    BtAudio {}
     AltTab {}
     Lock {}
 
