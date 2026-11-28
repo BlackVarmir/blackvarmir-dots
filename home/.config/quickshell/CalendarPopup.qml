@@ -248,7 +248,7 @@ PanelWindow {
                         Column {
                             anchors.centerIn: parent
                             spacing: 3
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.hour; color: Theme.textSubtle; font.family: Theme.font; font.pixelSize: 11 }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: (modelData.hour < 10 ? "0" : "") + modelData.hour + ":00"; color: Theme.textSubtle; font.family: Theme.font; font.pixelSize: 11 }
                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: Weather.glyph(modelData.code, modelData.hour >= 7 && modelData.hour < 19); color: Theme.textMuted; font.family: Theme.mono; font.pixelSize: 14 }
                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: Weather.deg(modelData.temp); color: Theme.text; font.family: Theme.font; font.pixelSize: 12 }
                         }
