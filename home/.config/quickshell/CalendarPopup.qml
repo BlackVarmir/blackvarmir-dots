@@ -53,7 +53,7 @@ PanelWindow {
     readonly property var weekdayNames: {
         const out = [];
         const fdow = region.firstDayOfWeek % 7;
-        for (let i = 0; i < 7; i++) out.push(region.dayName((fdow + i) % 7, Locale.ShortFormat));
+        for (let i = 0; i < 7; i++) out.push(Tr.locale.dayName((fdow + i) % 7, Locale.ShortFormat));
         return out;
     }
 
@@ -100,7 +100,7 @@ PanelWindow {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: {
-                        const s = new Date(pop.year, pop.month, 1).toLocaleDateString(Tr.locale, "LLLL yyyy");
+                        const s = new Date(pop.year, pop.month, 1).toLocaleDateString(Tr.locale, "MMMM yyyy");
                         return s.charAt(0).toUpperCase() + s.slice(1);
                     }
                     color: Theme.text
