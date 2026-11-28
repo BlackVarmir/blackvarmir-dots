@@ -23,6 +23,15 @@ hl.on("hyprland.start", function()
     -- Курсор Bibata і для самого Hyprland
     hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
 
+    -- Темна тема GTK/портал при першому вході. install.sh записує ті самі значення в chroot, але там
+    -- немає сеансу D-Bus, і запис міг не дійти (Chrome у режимі «Device» тоді білий). Один раз у
+    -- справжньому сеансі, щоб не заважати подальшому вибору теми користувачем.
+    hl.exec_cmd([[sh -c 'm="$HOME/.local/state/blackvarmir/gtk-theme-applied"; [ -f "$m" ] && exit 0
+        gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+        gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark
+        gsettings set org.gnome.desktop.interface icon-theme Papirus-Dark
+        mkdir -p "$(dirname "$m")" && touch "$m"']])
+
     -- Агент автентифікації (вікно пароля для pkexec, налаштувань системи тощо)
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
 
