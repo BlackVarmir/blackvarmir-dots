@@ -31,6 +31,8 @@ xdg-desktop-portal-gtk
 hyprlock
 hypridle
 hyprpolkitagent
+gnome-keyring
+seahorse
 hyprsunset
 qt6-wayland
 sddm
