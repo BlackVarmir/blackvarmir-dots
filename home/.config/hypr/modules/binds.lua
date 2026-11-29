@@ -60,10 +60,21 @@ local function windows_here()
     return n
 end
 
+-- У monocle cycle_next не працює (так влаштований цей режим), там вікна обходить
+-- повідомлення розкладки cyclenext / cycleprev.
+local function in_monocle()
+    local ws = hl.get_active_workspace()
+    return ws ~= nil and ws.tiled_layout == "monocle"
+end
+
 bind("ALT + TAB", function()
     if windows_here() > 1 then
-        hl.dispatch(hl.dsp.window.cycle_next())
-        hl.dispatch(hl.dsp.window.bring_to_top())
+        if in_monocle() then
+            hl.dispatch(hl.dsp.layout("cyclenext"))
+        else
+            hl.dispatch(hl.dsp.window.cycle_next())
+            hl.dispatch(hl.dsp.window.bring_to_top())
+        end
     else
         hl.dispatch(hl.dsp.focus({ last = true }))
     end
@@ -71,8 +82,12 @@ end)
 
 bind("ALT + SHIFT + TAB", function()
     if windows_here() > 1 then
-        hl.dispatch(hl.dsp.window.alter_zorder({ mode = "bottom" }))
-        hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
+        if in_monocle() then
+            hl.dispatch(hl.dsp.layout("cycleprev"))
+        else
+            hl.dispatch(hl.dsp.window.alter_zorder({ mode = "bottom" }))
+            hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
+        end
     else
         hl.dispatch(hl.dsp.focus({ last = true }))
     end
