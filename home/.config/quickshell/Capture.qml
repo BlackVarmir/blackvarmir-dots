@@ -32,9 +32,11 @@ Singleton {
     readonly property string shotDir: home + "/Pictures/Screenshots"
     readonly property string videoDir: home + "/Videos/Recordings"
 
-    function open() {
+    // keepPanels: гаряча клавіша не закриває відкриті панелі (центр керування, календар…),
+    // щоб їх можна було зняти. Кнопка в самій панелі, навпаки, закриває її.
+    function open(keepPanels) {
         if (recording) { stop(); return; }
-        Panels.closeAll();
+        if (!keepPanels) Panels.closeAll();
         Panels.captureOpen = true;
     }
 
@@ -75,9 +77,9 @@ Singleton {
         shot.running = true;
     }
 
-    function screenNow() {
+    function screenNow(keepPanels) {
         if (recording) { stop(); return; }
-        Panels.closeAll();
+        if (!keepPanels) Panels.closeAll();
         const out = Hyprland.focusedMonitor?.name ?? "";
         pending = out ? { output: out } : {};
         action = "shot";
@@ -137,8 +139,8 @@ Singleton {
 
     IpcHandler {
         target: "capture"
-        function open(): void { cap.open(); }
-        function screen(): void { cap.screenNow(); }
+        function open(): void { cap.open(true); }
+        function screen(): void { cap.screenNow(true); }
         function stop(): void { cap.stop(); }
     }
 }
