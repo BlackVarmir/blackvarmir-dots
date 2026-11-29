@@ -25,6 +25,22 @@ Item {
 
     height: label.height + 10 + overview.cardH
 
+    // Перейменування: подвійний клік по назві або F2 в огляді
+    property bool editing: false
+    function startEdit() {
+        if (isNew) return;
+        editing = true;
+        nameEdit.text = title;
+        nameEdit.forceActiveFocus();
+        nameEdit.selectAll();
+    }
+    function finishEdit(save) {
+        if (!editing) return;
+        editing = false;
+        if (save) Workspaces.rename(wsId, nameEdit.text);
+        overview.focusSearch();
+    }
+
     // Підпис
     Row {
         id: label
@@ -36,11 +52,37 @@ Item {
             font.pixelSize: 15
         }
         Text {
+            visible: !card.editing
             text: card.isDropTarget ? Tr.t("overview.dropTarget", card.title) : card.title
             color: card.isDropTarget ? Theme.emeraldLight : (card.isNew ? Theme.textSubtle : Theme.text)
             font.family: Theme.font
             font.pixelSize: 15
             font.weight: Font.DemiBold
+
+            MouseArea {
+                anchors.fill: parent
+                onDoubleClicked: card.startEdit()
+            }
+        }
+        TextInput {
+            id: nameEdit
+            visible: card.editing
+            width: Math.max(60, Math.min(implicitWidth + 4, card.width - 120))
+            maximumLength: 24
+            clip: true
+            selectByMouse: true
+            color: Theme.emeraldLight
+            selectionColor: Theme.accentSoft
+            font.family: Theme.font
+            font.pixelSize: 15
+            font.weight: Font.DemiBold
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape) card.finishEdit(false);
+                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) card.finishEdit(true);
+                else return;
+                event.accepted = true;
+            }
+            onActiveFocusChanged: if (!activeFocus) card.finishEdit(true)
         }
         Text {
             visible: !card.isNew
