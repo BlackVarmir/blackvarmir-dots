@@ -3,6 +3,7 @@
 # --- Система ---
 base-devel
 git
+less
 networkmanager
 wireguard-tools
 bluez
