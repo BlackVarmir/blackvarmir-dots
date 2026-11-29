@@ -49,8 +49,23 @@ Singleton {
         else Hyprland.dispatch(`hl.dsp.focus({ workspace = ${id} })`);
     }
 
-    // Назва стола: перші шість мають свої, далі «Стіл N»
-    function name(id) {
+    // Стандартна назва: перші шість мають свої, далі «Стіл N»
+    function defaultName(id) {
         return id >= 1 && id <= 6 ? Tr.t("ws." + id) : Tr.t("ws.n", id);
+    }
+
+    // Назва стола: власна (з налаштувань) або стандартна
+    function name(id) {
+        const custom = Settings.data.wsNames?.[id];
+        return custom ? custom : defaultName(id);
+    }
+
+    // Задати власну назву; порожня або стандартна скидає її
+    function rename(id, text) {
+        const t = (text ?? "").trim();
+        const names = Object.assign({}, Settings.data.wsNames ?? {});
+        if (t === "" || t === defaultName(id)) delete names[id];
+        else names[id] = t;
+        Settings.set("wsNames", names);
     }
 }

@@ -174,6 +174,8 @@ Item {
                     root.cycleWindow(1);
                 } else if (k === Qt.Key_Backtab) {
                     root.cycleWindow(-1);
+                } else if (k === Qt.Key_F2) {
+                    root.renameSelected();
                 } else if (k === Qt.Key_Delete && root.selectedAddr !== "") {
                     const t = root.allWindows.find(w => w.address === root.selectedAddr);
                     if (t) root.closeWindow(t);
@@ -188,6 +190,16 @@ Item {
         }
     }
 
+    // Повернути фокус у пошук (після перейменування стола)
+    function focusSearch() { search.forceActiveFocus(); }
+
+    function renameSelected() {
+        for (let i = 0; i < wsRepeater.count; i++) {
+            const c = wsRepeater.itemAt(i);
+            if (c && c.wsId === selectedWs) { c.startEdit(); return; }
+        }
+    }
+
     // ───────────── Сітка столів ─────────────
     Grid {
         id: grid
@@ -198,6 +210,7 @@ Item {
         rowSpacing: 44
 
         Repeater {
+            id: wsRepeater
             model: root.wsIds
 
             WorkspaceCard {
@@ -216,7 +229,7 @@ Item {
         spacing: 22
 
         Repeater {
-            model: [["← → ↑ ↓", Tr.t("overview.kDesk")], ["Tab", Tr.t("overview.kWindow")], ["⏎", Tr.t("overview.kGo")], ["1…0", Tr.t("overview.kJump")], ["Del", Tr.t("overview.kClose")], ["Esc", Tr.t("overview.kExit")]]
+            model: [["← → ↑ ↓", Tr.t("overview.kDesk")], ["Tab", Tr.t("overview.kWindow")], ["⏎", Tr.t("overview.kGo")], ["1…0", Tr.t("overview.kJump")], ["Del", Tr.t("overview.kClose")], ["F2", Tr.t("overview.kRename")], ["Esc", Tr.t("overview.kExit")]]
             Row {
                 required property var modelData
                 spacing: 7

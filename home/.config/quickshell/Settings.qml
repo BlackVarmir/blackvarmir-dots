@@ -223,6 +223,9 @@ Singleton {
 
             // Екран: { "eDP-1": { mode, position, scale } }
             property var monitors: ({})
+
+            // Власні назви столів: { "1": "Робота", "3": "Ігри" }; порожньо — стандартна назва
+            property var wsNames: ({})
             property bool nightSchedule: false
             property string nightFrom: "21:00"
             property string nightTo: "7:00"
