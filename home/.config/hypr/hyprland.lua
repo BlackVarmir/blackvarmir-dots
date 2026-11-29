@@ -9,6 +9,7 @@ require("modules/animations") -- крива руху Varmir
 require("modules/input")      -- клавіатура, тачпад, жести
 require("modules/rules")      -- правила вікон, шарів і робочих столів
 require("modules/binds")      -- гарячі клавіші
+require("modules/workspace-layouts") -- розкладки столів і групи вікон (вкладки)
 require("modules/autostart")  -- що запускається разом із сесією
 
 -- Налаштування з застосунку «Налаштування» (Super + ,) — поверх усього вище.
