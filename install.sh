@@ -362,6 +362,15 @@ QT
     info "→ ~/.config/qt6ct/qt6ct.conf"
 fi
 
+# Простий текстовий редактор («Блокнот») для тексту й Markdown. Вибір не перезаписуємо:
+# лише якщо для текстових файлів ще нічого не призначено (Code та інші лишаються на вибір).
+if command -v xdg-mime >/dev/null && [[ -f /usr/share/applications/org.gnome.TextEditor.desktop ]]; then
+    if [[ -z "$(xdg-mime query default text/plain 2>/dev/null)" ]]; then
+        xdg-mime default org.gnome.TextEditor.desktop text/plain text/markdown text/x-log
+        info "→ текстовий редактор за замовчуванням: GNOME Text Editor"
+    fi
+fi
+
 # ── 7. fish як оболонка за замовчуванням ─────────────────────────
 if [[ "$(getent passwd "$USER" | cut -d: -f7)" != "/usr/bin/fish" ]]; then
     step "fish як оболонка за замовчуванням"
