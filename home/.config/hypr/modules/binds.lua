@@ -3,7 +3,8 @@
 -- У віртуальній машині хост забирає Super собі (лаунчер хоста відкривається замість нашого),
 -- тому там головним стає Alt.
 
-local mod      = require("modules/vm") and "ALT" or "SUPER"
+local in_vm    = require("modules/vm")
+local mod      = in_vm and "ALT" or "SUPER"
 local terminal = "kitty"
 
 local function bind(keys, action, flags)
@@ -18,9 +19,9 @@ bind(mod .. " + SPACE", hl.dsp.exec_cmd("qs ipc call spotlight toggle"))
 -- може не спрацювати, бо він тримає фокус клавіатури; ця комбінація обробляється композитором)
 bind(mod .. " + F12",          hl.dsp.exec_cmd("qs ipc call installer peek"))
 
--- Огляд: Super + Tab. У віртуальній машині mod = Alt, а Alt + Tab — це перемикач вікон,
--- тому там Огляд відкривається на Alt + A.
-bind(mod .. (require("modules/vm") and " + A" or " + TAB"), hl.dsp.exec_cmd("qs ipc call overview toggle"))
+-- Огляд столів із доком: Super + A (у віртуальній машині Alt + A).
+-- Super + Tab, як в Omarchy, перемикає столи, див. розділ «Робочі столи».
+bind(mod .. " + A",            hl.dsp.exec_cmd("qs ipc call overview toggle"))
 bind(mod .. " + N",            hl.dsp.exec_cmd("qs ipc call control toggle"))
 bind(mod .. " + comma",        hl.dsp.exec_cmd("qs ipc call settings toggle"))
 -- Швидко повернутися на попередній стіл (без огляду)
@@ -38,40 +39,44 @@ for _, keys in ipairs({ "ALT + Shift_L", "ALT + Shift_R", "SHIFT + Alt_L", "SHIF
 end
 
 ------------------------------------------------------------
--- Alt + Tab (перемикач вікон у Quickshell)
--- Поки тримають Alt, діє підмапа «alttab»: Tab / Shift + Tab / Q,
--- а відпускання Alt переходить до вибраного вікна.
+-- Alt + Tab: перемикання вікон, як в Omarchy (omarchy.org).
+-- Фокус переходить одразу, без вікна-перемикача. Так застосунок не бачить «чистого»
+-- натискання Alt, яке відкривало б у ньому меню.
+-- cycle_next ходить лише по вікнах поточного стола. Коли на столі одне вікно (а столи
+-- часто саме такі), Alt + Tab переходить на останнє активне вікно, хоч на якому столі.
+-- Назад (Alt + Shift + Tab) вікно, яке покидаємо, опускається, а не піднімається те, на яке
+-- переходимо: bring_to_top ставить активне вікно в кінець того самого списку, який обходить
+-- cycle_next, тож підняття на зворотному кроці ходило б туди й назад.
+-- Shift, натиснутий при затиснутому Alt, перемикає розкладку (див. вище), тому Alt + Shift + Tab
+-- ще й просить Quickshell скасувати це перемикання.
 ------------------------------------------------------------
-local function alttab(cmd)
-    return hl.dsp.exec_cmd("qs ipc call alttab " .. cmd)
-end
-local function alttab_start(cmd)
-    return function()
-        hl.dispatch(alttab(cmd))
-        hl.dispatch(hl.dsp.submap("alttab"))
+local function windows_here()
+    local ws = hl.get_active_workspace()
+    if not ws then return 0 end
+    local n = 0
+    for _, w in ipairs(hl.get_windows()) do
+        if w.workspace and w.workspace.id == ws.id then n = n + 1 end
     end
-end
-local function alttab_end(cmd)
-    return function()
-        hl.dispatch(alttab(cmd))
-        hl.dispatch(hl.dsp.submap("reset"))
-    end
+    return n
 end
 
-bind("ALT + TAB",         alttab_start("next"))
-bind("ALT + SHIFT + TAB", alttab_start("prev"))
-bind("ALT + grave",       alttab_start("appNext")) -- лише вікна поточного застосунку
+bind("ALT + TAB", function()
+    if windows_here() > 1 then
+        hl.dispatch(hl.dsp.window.cycle_next())
+        hl.dispatch(hl.dsp.window.bring_to_top())
+    else
+        hl.dispatch(hl.dsp.focus({ last = true }))
+    end
+end)
 
-hl.define_submap("alttab", function()
-    hl.bind("ALT + TAB",         alttab("next"),    { repeating = true })
-    hl.bind("ALT + SHIFT + TAB", alttab("prev"),    { repeating = true })
-    hl.bind("ALT + grave",       alttab("appNext"), { repeating = true })
-    hl.bind("ALT + Q",           alttab("close"))
-    hl.bind("ALT + RETURN",      alttab_end("commit"))
-    hl.bind("ALT + Escape",      alttab_end("cancel"))
-    hl.bind("Escape",            alttab_end("cancel"))
-    hl.bind("Alt_L", alttab_end("commit"), { release = true, transparent = true, ignore_mods = true })
-    hl.bind("Alt_R", alttab_end("commit"), { release = true, transparent = true, ignore_mods = true })
+bind("ALT + SHIFT + TAB", function()
+    if windows_here() > 1 then
+        hl.dispatch(hl.dsp.window.alter_zorder({ mode = "bottom" }))
+        hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
+    else
+        hl.dispatch(hl.dsp.focus({ last = true }))
+    end
+    hl.dispatch(hl.dsp.exec_cmd("qs ipc call layout undoSwitch"))
 end)
 
 ------------------------------------------------------------
@@ -109,6 +114,25 @@ for i = 1, 10 do
     local key = tostring(i % 10)
     bind(mod .. " + " .. key,           hl.dsp.focus({ workspace = i }))
     bind(mod .. " + SHIFT + " .. key,   hl.dsp.window.move({ workspace = i }))
+end
+
+-- Тихо перенести вікно на стіл (лишаючись на поточному): Super + Shift + Alt + цифра.
+-- У віртуальній машині mod = Alt, тож така комбінація там не потрібна.
+if not in_vm then
+    for i = 1, 10 do
+        bind("SUPER + SHIFT + ALT + " .. tostring(i % 10), hl.dsp.window.move({ workspace = i, follow = false }))
+    end
+end
+
+-- Наступний / попередній стіл і повернення на попередній відвіданий, як в Omarchy.
+-- У віртуальній машині Alt + Tab зайнятий перемикачем вікон, тож там дужки.
+if in_vm then
+    bind("ALT + bracketright", hl.dsp.focus({ workspace = "m+1" }))
+    bind("ALT + bracketleft",  hl.dsp.focus({ workspace = "m-1" }))
+else
+    bind("SUPER + TAB",          hl.dsp.focus({ workspace = "m+1" }))
+    bind("SUPER + SHIFT + TAB",  hl.dsp.focus({ workspace = "m-1" }))
+    bind("SUPER + CTRL + TAB",   hl.dsp.focus({ workspace = "previous_per_monitor" }))
 end
 
 bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))

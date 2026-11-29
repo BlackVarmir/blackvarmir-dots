@@ -7,7 +7,7 @@ import Quickshell.Io
 // Спільний стан оверлеїв: одночасно відкритий лише один.
 // Керування з терміналу або гарячих клавіш (~/.config/hypr/modules/binds.lua):
 //   qs ipc call spotlight toggle   — Super + Space
-//   qs ipc call overview toggle    — Super + Tab
+//   qs ipc call overview toggle    — Super + A
 //   qs ipc call control toggle     — Super + N
 //   qs ipc call settings toggle    — Super + ,   (qs ipc call settings show display — одразу розділ)
 //   qs ipc call clipboard toggle   — Super + V

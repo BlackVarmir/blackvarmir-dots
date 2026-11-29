@@ -30,9 +30,12 @@ Singleton {
     signal reverted()
 
     // Alt + Shift + Tab: Shift, натиснутий при затиснутому Alt, уже перемкнув мову,
-    // перш ніж Hyprland побачив Tab. Перемикач вікон кличе це, щоб повернути мову назад.
+    // перш ніж Hyprland побачив Tab. Прив'язка Alt + Shift + Tab кличе це (qs ipc call layout
+    // undoSwitch), щоб повернути мову назад. Команда може прийти раніше за подію перемикання:
+    // тоді запам'ятовуємо запит, і перемикання, що надійде найближчим часом, скасується.
+    property real undoRequestedAt: 0
     function undoRecentSwitch() {
-        if (Date.now() - switchedAt > 1500) return;
+        if (Date.now() - switchedAt > 1500) { undoRequestedAt = Date.now(); return; }
         if (Settings.data.kbToggle !== "alt_shift") return;
         const idx = Array.from(Settings.data.kbLayouts).indexOf(previous);
         if (idx < 0) return;
@@ -62,6 +65,12 @@ Singleton {
         if (silent || Date.now() < quietUntil) return;
         switchedAt = Date.now();
         switched();
+        if (Date.now() - undoRequestedAt < 600) { undoRequestedAt = 0; undoRecentSwitch(); }
+    }
+
+    IpcHandler {
+        target: "layout"
+        function undoSwitch(): void { root.undoRecentSwitch(); }
     }
 
     // Істина — активна розкладка основної клавіатури з hyprctl. Події activelayout
