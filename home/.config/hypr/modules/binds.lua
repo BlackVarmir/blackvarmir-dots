@@ -42,17 +42,42 @@ end
 -- Alt + Tab: перемикання вікон, як в Omarchy (omarchy.org).
 -- Фокус переходить одразу, без вікна-перемикача. Так застосунок не бачить «чистого»
 -- натискання Alt, яке відкривало б у ньому меню.
+-- cycle_next ходить лише по вікнах поточного стола. Коли на столі одне вікно (а столи
+-- часто саме такі), Alt + Tab переходить на останнє активне вікно, хоч на якому столі.
 -- Назад (Alt + Shift + Tab) вікно, яке покидаємо, опускається, а не піднімається те, на яке
 -- переходимо: bring_to_top ставить активне вікно в кінець того самого списку, який обходить
 -- cycle_next, тож підняття на зворотному кроці ходило б туди й назад.
 -- Shift, натиснутий при затиснутому Alt, перемикає розкладку (див. вище), тому Alt + Shift + Tab
 -- ще й просить Quickshell скасувати це перемикання.
 ------------------------------------------------------------
-bind("ALT + SHIFT + TAB", hl.dsp.window.alter_zorder({ mode = "bottom" }))
-bind("ALT + TAB",         hl.dsp.window.cycle_next())
-bind("ALT + SHIFT + TAB", hl.dsp.window.cycle_next({ next = false }))
-bind("ALT + TAB",         hl.dsp.window.bring_to_top())
-bind("ALT + SHIFT + TAB", hl.dsp.exec_cmd("qs ipc call layout undoSwitch"))
+local function windows_here()
+    local ws = hl.get_active_workspace()
+    if not ws then return 0 end
+    local n = 0
+    for _, w in ipairs(hl.get_windows()) do
+        if w.workspace and w.workspace.id == ws.id then n = n + 1 end
+    end
+    return n
+end
+
+bind("ALT + TAB", function()
+    if windows_here() > 1 then
+        hl.dispatch(hl.dsp.window.cycle_next())
+        hl.dispatch(hl.dsp.window.bring_to_top())
+    else
+        hl.dispatch(hl.dsp.focus({ last = true }))
+    end
+end)
+
+bind("ALT + SHIFT + TAB", function()
+    if windows_here() > 1 then
+        hl.dispatch(hl.dsp.window.alter_zorder({ mode = "bottom" }))
+        hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
+    else
+        hl.dispatch(hl.dsp.focus({ last = true }))
+    end
+    hl.dispatch(hl.dsp.exec_cmd("qs ipc call layout undoSwitch"))
+end)
 
 ------------------------------------------------------------
 -- Застосунки
