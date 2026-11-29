@@ -60,17 +60,39 @@ local function windows_here()
     return n
 end
 
--- У monocle cycle_next не працює (так влаштований цей режим), там вікна обходить
--- повідомлення розкладки cyclenext / cycleprev.
+-- У monocle cycle_next не працює (так влаштований цей режим), а cyclenext / cycleprev
+-- вважають групу вікон (вкладки) одним пунктом і пропускають її вкладки. Тому там вікна
+-- стола обходимо самі, зокрема й вкладки груп: фокус на вкладку перемикає групу.
 local function in_monocle()
     local ws = hl.get_active_workspace()
     return ws ~= nil and ws.tiled_layout == "monocle"
 end
 
+local function monocle_step(delta)
+    local ws = hl.get_active_workspace()
+    if not ws then return end
+    local list = {}
+    for _, w in ipairs(hl.get_windows()) do
+        if w.workspace and w.workspace.id == ws.id and w.mapped ~= false then
+            list[#list + 1] = w
+        end
+    end
+    table.sort(list, function(a, b) return tostring(a.address) < tostring(b.address) end)
+    if #list < 2 then return end
+
+    local active = hl.get_active_window()
+    local index = 1
+    for i, w in ipairs(list) do
+        if active and w.address == active.address then index = i end
+    end
+    local target = list[(index - 1 + delta) % #list + 1]
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. tostring(target.address) }))
+end
+
 bind("ALT + TAB", function()
     if windows_here() > 1 then
         if in_monocle() then
-            hl.dispatch(hl.dsp.layout("cyclenext"))
+            monocle_step(1)
         else
             hl.dispatch(hl.dsp.window.cycle_next())
             hl.dispatch(hl.dsp.window.bring_to_top())
@@ -83,7 +105,7 @@ end)
 bind("ALT + SHIFT + TAB", function()
     if windows_here() > 1 then
         if in_monocle() then
-            hl.dispatch(hl.dsp.layout("cycleprev"))
+            monocle_step(-1)
         else
             hl.dispatch(hl.dsp.window.alter_zorder({ mode = "bottom" }))
             hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
