@@ -16,6 +16,8 @@ Singleton {
     property int hiddenCount: 0
     // id сповіщень, що зараз показуються спливаючими картками
     property var popupIds: []
+    // Скільки карток показувати одночасно; старіші ховаються, але лишаються в історії
+    readonly property int maxPopups: 3
 
     readonly property var list: server.trackedNotifications.values
     readonly property int count: list.length
@@ -52,7 +54,7 @@ Singleton {
             if (store.dnd && !critical) {
                 store.hiddenCount += 1;
             } else {
-                store.popupIds = store.popupIds.concat([n.id]);
+                store.popupIds = store.popupIds.concat([n.id]).slice(-store.maxPopups);
             }
         }
     }
