@@ -67,6 +67,7 @@ curl
 brightnessctl
 playerctl
 nautilus
+gnome-text-editor
 pavucontrol
 zenity
 pacman-contrib
