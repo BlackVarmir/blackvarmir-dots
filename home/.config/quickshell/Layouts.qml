@@ -3,10 +3,13 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 
 // Розкладки клавіатури: код xkb, назва для людей, коротка позначка і назва,
 // яку Hyprland надсилає в події activelayout.
 Singleton {
+    id: root
+
     readonly property var catalog: [
         { value: "us", label: "English (US)", short: "EN", xkb: "English (US)" },
         { value: "gb", label: "English (UK)", short: "GB", xkb: "English (UK)" },
@@ -51,18 +54,57 @@ Singleton {
         return loose ? loose.value : name.slice(0, 2).toLowerCase();
     }
 
+    // Застосувати розкладку: silent — без сигналу switched (початковий стан)
+    function apply(code, silent) {
+        if (code === current) return;
+        previous = current;
+        current = code;
+        if (silent || Date.now() < quietUntil) return;
+        switchedAt = Date.now();
+        switched();
+    }
+
+    // Істина — активна розкладка основної клавіатури з hyprctl. Події activelayout
+    // приходять від кожного пристрою окремо (кнопки живлення, віртуальні клавіатури…)
+    // у довільному порядку, тож за останньою подією розкладку брати не можна.
+    Process {
+        id: probe
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const kbs = JSON.parse(text).keyboards ?? [];
+                    const main = kbs.find(k => k.main) ?? kbs[0];
+                    if (!main?.active_keymap) return;
+                    const code = root.fromXkb(main.active_keymap);
+                    root.apply(code, settle.silent);
+                    // Клавіатури розійшлися (скажімо, з'явився віртуальний пристрій): «next» для всіх
+                    // тоді дає різні розкладки. Вирівнюємо всі до розкладки основної.
+                    const idx = Array.from(Settings.data.kbLayouts).indexOf(code);
+                    if (idx >= 0 && kbs.some(k => k.active_keymap !== main.active_keymap))
+                        Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", String(idx)]);
+                } catch (e) {}
+            }
+        }
+    }
+
+    // Події від усіх клавіатур приходять майже разом: чекаємо, поки вляжуться
+    Timer {
+        id: settle
+        property bool silent: false
+        interval: 60
+        onTriggered: probe.running = true
+    }
+
+    Component.onCompleted: { settle.silent = true; settle.restart(); }
+
     Connections {
         target: Hyprland
         function onRawEvent(event) {
             // activelayout>>назва_клавіатури,Назва розкладки
             if (event.name !== "activelayout") return;
-            const code = fromXkb(event.data.split(",").pop());
-            if (code === current) return;
-            previous = current;
-            current = code;
-            if (Date.now() < quietUntil) return;
-            switchedAt = Date.now();
-            switched();
+            settle.silent = false;
+            settle.restart();
         }
     }
 }
