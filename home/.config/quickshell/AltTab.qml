@@ -40,8 +40,14 @@ Scope {
 
     function build(appOnly) {
         let l = Hyprland.toplevels.values.filter(t => {
-            const ws = ipcOf(t).workspace?.name ?? "";
-            return ipcOf(t).mapped !== false && !ws.startsWith("special");
+            const o = ipcOf(t);
+            const ws = o.workspace?.name ?? "";
+            // У списку Quickshell лишаються «привиди»: записи без даних від Hyprland
+            // (вікна, яких уже нема). Це порожні картки, на які не можна перейти.
+            // Справжнє вікно або має дані, або вже мало фокус (є в mru), навіть якщо
+            // дані ще не встигли оновитися.
+            const known = o.mapped === true || mru.indexOf(t.address) !== -1;
+            return known && o.mapped !== false && !ws.startsWith("special");
         });
         // Порядок: власна історія фокусу (події Hyprland), далі — як запам'ятав Hyprland
         const rank = t => {
