@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Bluetooth
 
-// Рядок пристрою Bluetooth з однією дією: підключити / відключити / з'єднати.
+// Рядок пристрою Bluetooth: підключити / відключити / з'єднати, а для запам'ятованих ще й «Забути»
+// (з підтвердженням, щоб не видалити пристрій випадковим кліком).
 Rectangle {
     id: row
 
@@ -10,6 +11,8 @@ Rectangle {
     property string glyph: ""
 
     readonly property bool busy: device.pairing || device.state === BluetoothDeviceState.Connecting
+    readonly property bool known: device.paired || device.bonded
+    property bool confirmForget: false
 
     implicitHeight: 56
     radius: 12
@@ -71,8 +74,31 @@ Rectangle {
             }
         }
 
+        // Забути (видалити спарювання в BlueZ). Після цього пристрій зникає зі списку або з'являється в «Поруч»
+        IconButton {
+            visible: !row.busy && row.known && !row.confirmForget
+            glyph: ""
+            tip: Tr.t("bt.forgetTip")
+            onClicked: row.confirmForget = true
+        }
         VButton {
-            visible: !row.busy
+            visible: row.confirmForget
+            variant: "ghost"
+            text: Tr.t("common.cancel")
+            onClicked: row.confirmForget = false
+        }
+        VButton {
+            visible: row.confirmForget
+            variant: "danger"
+            text: Tr.t("bt.forget")
+            onClicked: {
+                row.confirmForget = false;
+                row.device.forget();
+            }
+        }
+
+        VButton {
+            visible: !row.busy && !row.confirmForget
             // Підключений, але не спарений (так буває, коли пристрій сам пристукав раніше за агент):
             // звуку/введення не буде, поки не спарити — тож пропонуємо саме це
             readonly property bool needsPair: !row.device.paired
