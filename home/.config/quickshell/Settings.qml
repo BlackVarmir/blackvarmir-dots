@@ -71,7 +71,8 @@ Singleton {
         for (const k in toggleBinds)
             for (const keys of toggleBinds[k]) lines.push(`hl.unbind(${luaString(keys)})`);
         for (const keys of toggleBinds[kind])
-            lines.push(`hl.bind(${luaString(keys)}, hl.dsp.exec_cmd("hyprctl switchxkblayout all next"))`);
+            // locked = true — щоб розкладка перемикалась і на екрані блокування
+            lines.push(`hl.bind(${luaString(keys)}, hl.dsp.exec_cmd("hyprctl switchxkblayout all next"), { locked = true })`);
 
         const border = d.gradientBorder
             ? '{ colors = { "rgba(10b981ff)", "rgba(22d3eeff)" }, angle = 45 }'

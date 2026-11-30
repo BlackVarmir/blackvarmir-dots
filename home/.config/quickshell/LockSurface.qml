@@ -326,7 +326,15 @@ Item {
                 width: kb.implicitWidth + 14
                 height: 22
                 radius: 6
-                color: Qt.rgba(1, 1, 1, 0.06)
+                color: kbArea.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
+                // Клік — наступна розкладка (як Alt + Shift)
+                MouseArea {
+                    id: kbArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"])
+                }
                 Text {
                     id: kb
                     anchors.centerIn: parent

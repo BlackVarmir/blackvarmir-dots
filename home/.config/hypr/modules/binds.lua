@@ -32,10 +32,11 @@ bind(mod .. " + grave",        hl.dsp.focus({ workspace = "previous" }))
 -- Прив'язки глобальні, тож у підмапі «alttab» (поки тримають Alt після Tab) вони
 -- не діють. Інший спосіб перемикання ставить застосунок «Налаштування»
 -- (~/.config/blackvarmir/hyprland-user.lua знімає ці прив'язки і ставить свої).
+-- locked = true: інакше на екрані блокування розкладку не змінити і пароль не ввести.
 ------------------------------------------------------------
 local next_layout = hl.dsp.exec_cmd("hyprctl switchxkblayout all next")
 for _, keys in ipairs({ "ALT + Shift_L", "ALT + Shift_R", "SHIFT + Alt_L", "SHIFT + Alt_R" }) do
-    bind(keys, next_layout)
+    bind(keys, next_layout, { locked = true })
 end
 
 ------------------------------------------------------------
