@@ -141,7 +141,8 @@ Singleton {
 
     function writeHypridle() {
         idleFile.setText(hypridleConf());
-        Quickshell.execDetached(["sh", "-c", `pkill -x hypridle; sleep 0.3; exec hypridle -c "${dir}/hypridle.conf"`]);
+        settings.idleMissing = false;
+        Quickshell.execDetached(["sh", "-c", 'sleep 0.3; exec "$HOME/.config/hypr/scripts/bv-daemon" idle']);
     }
 
     // ───────────── Нічне світло (hyprsunset) ─────────────
@@ -156,7 +157,8 @@ Singleton {
 
     function writeHyprsunset() {
         sunsetFile.setText(hyprsunsetConf());
-        Quickshell.execDetached(["sh", "-c", `pkill -x hyprsunset; sleep 0.3; exec hyprsunset -c "${dir}/hyprsunset.conf"`]);
+        settings.sunsetMissing = false;
+        Quickshell.execDetached(["sh", "-c", 'sleep 0.3; exec "$HOME/.config/hypr/scripts/bv-daemon" sunset']);
     }
 
     // ───────────── Шпалери ─────────────
@@ -166,11 +168,16 @@ Singleton {
         Quickshell.execDetached(["awww", "img", adapter.wallpaper, "--transition-type", "fade"]);
     }
 
-    // Перший запуск: створити файли з поточними значеннями
+    // Файли, яких немає (видалені або від старішої версії оболонки) — створюються заново
+    property bool idleMissing: false
+    property bool sunsetMissing: false
+
+    // Перегенерувати файли, що відстають від налаштувань, і перезапустити відповідні служби
     function refreshGenerated() {
         if (!file.loaded) return;
         if (hyprUser.loaded && hyprUser.text() !== hyprlandLua()) writeHyprland();
-        if (idleFile.loaded && idleFile.text() !== hypridleConf()) writeHypridle();
+        if (idleFile.loaded ? idleFile.text() !== hypridleConf() : idleMissing) writeHypridle();
+        if (sunsetFile.loaded ? sunsetFile.text() !== hyprsunsetConf() : sunsetMissing) writeHyprsunset();
     }
 
     function writeAll() {
@@ -260,7 +267,23 @@ Singleton {
         id: idleFile
         path: settings.dir + "/hypridle.conf"
         onLoaded: settings.refreshGenerated()
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound) {
+                settings.idleMissing = true;
+                settings.refreshGenerated();
+            }
+        }
     }
-    FileView { id: sunsetFile; path: settings.dir + "/hyprsunset.conf" }
+    FileView {
+        id: sunsetFile
+        path: settings.dir + "/hyprsunset.conf"
+        onLoaded: settings.refreshGenerated()
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound) {
+                settings.sunsetMissing = true;
+                settings.refreshGenerated();
+            }
+        }
+    }
     FileView { id: wallFile; path: settings.dir + "/wallpaper" }
 }

@@ -15,10 +15,11 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("sleep 1 && awww img \"$(cat " .. cfg .. "/wallpaper 2>/dev/null || echo ~/.local/share/blackvarmir/wallpapers/varmir-aura.png)\" --transition-type fade")
 
     -- Блокування і сон за бездіяльності
-    hl.exec_cmd("[ -f " .. cfg .. "/hypridle.conf ] && exec hypridle -c " .. cfg .. "/hypridle.conf || exec hypridle")
+    -- (як служба systemd: перезапускається, якщо впаде; журнал — journalctl --user -u blackvarmir-idle)
+    hl.exec_cmd("$HOME/.config/hypr/scripts/bv-daemon idle")
 
     -- Нічне світло за розкладом (керується з налаштувань і центру керування)
-    hl.exec_cmd("[ -f " .. cfg .. "/hyprsunset.conf ] && exec hyprsunset -c " .. cfg .. "/hyprsunset.conf || exec hyprsunset")
+    hl.exec_cmd("$HOME/.config/hypr/scripts/bv-daemon sunset")
 
     -- Курсор Bibata і для самого Hyprland
     hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
