@@ -1,0 +1,48 @@
+#!/bin/sh
+# Фонові служби сеансу як тимчасові юніти systemd --user:
+#   idle   — hypridle (затемнення, блокування, вимкнення екрана, сон)
+#   sunset — hyprsunset (нічне світло за розкладом)
+# Юніт перезапускає процес, якщо той упаде, а вивід іде в журнал:
+#   journalctl --user -u blackvarmir-idle      journalctl --user -u blackvarmir-sunset
+# Повторний виклик перезапускає службу з новим конфігом (так робить застосунок «Налаштування»).
+# Конфіги з ~/.config/blackvarmir/ (їх пише «Налаштування»); якщо їх немає — стандартні з репозиторію.
+set -u
+
+cfg="$HOME/.config/blackvarmir"
+case "${1:-}" in
+    idle)   unit=blackvarmir-idle;   bin=hypridle ;;
+    sunset) unit=blackvarmir-sunset; bin=hyprsunset ;;
+    *) echo "використання: ${0##*/} idle|sunset" >&2; exit 2 ;;
+esac
+
+systemctl --user stop "$unit.service" 2>/dev/null
+systemctl --user reset-failed "$unit.service" 2>/dev/null
+# Екземпляр, запущений не через systemd (старіший автозапуск або вручну)
+pkill -x "$bin" 2>/dev/null
+
+set --
+if [ "$bin" = hypridle ]; then
+    [ -f "$cfg/hypridle.conf" ] && set -- -c "$cfg/hypridle.conf"
+else
+    # hyprsunset 0.4 не має прапорця -c: конфіг шукає в $XDG_CONFIG_HOME/hypr/hyprsunset.conf.
+    # Підставляємо тимчасову теку з посиланням на наш файл.
+    if [ -f "$cfg/hyprsunset.conf" ]; then
+        xdg="${XDG_RUNTIME_DIR:-/tmp}/blackvarmir-sunset"
+        mkdir -p "$xdg/hypr"
+        ln -sfn "$cfg/hyprsunset.conf" "$xdg/hypr/hyprsunset.conf"
+        set -- -E XDG_CONFIG_HOME="$xdg"
+    fi
+fi
+
+# -E NAME без значення бере змінну з поточного оточення (Hyprland)
+if [ "$bin" = hypridle ]; then
+    exec systemd-run --user --quiet --collect --unit="$unit" \
+        -p Restart=always -p RestartSec=2 -p PartOf=graphical-session.target \
+        -E WAYLAND_DISPLAY -E HYPRLAND_INSTANCE_SIGNATURE -E XDG_RUNTIME_DIR -E PATH \
+        hypridle "$@"
+else
+    exec systemd-run --user --quiet --collect --unit="$unit" \
+        -p Restart=always -p RestartSec=2 -p PartOf=graphical-session.target \
+        -E WAYLAND_DISPLAY -E HYPRLAND_INSTANCE_SIGNATURE -E XDG_RUNTIME_DIR -E PATH "$@" \
+        hyprsunset
+fi

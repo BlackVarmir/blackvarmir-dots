@@ -183,7 +183,8 @@ bind(mod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:scratch" }
 ------------------------------------------------------------
 -- Система
 ------------------------------------------------------------
-bind(mod .. " + L",           hl.dsp.exec_cmd("loginctl lock-session"))
+-- Напряму, а не через loginctl lock-session: той сигнал обробляє лише hypridle, і без нього блокування не спрацює
+bind(mod .. " + L",           hl.dsp.exec_cmd("qs ipc call lock lock || pidof hyprlock || hyprlock"))
 bind(mod .. " + SHIFT + R",   hl.dsp.reload_config())
 bind(mod .. " + SHIFT + E",   hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
 
