@@ -18,6 +18,8 @@ zram-generator
 plocate
 xdg-user-dirs
 pciutils
+# Зберігає модулі поточного ядра після оновлення до перезавантаження
+kernel-modules-hook
 
 # --- Графіка Intel (Hyprland рендерить на iGPU) ---
 mesa
