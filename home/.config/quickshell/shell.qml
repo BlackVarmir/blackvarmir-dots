@@ -36,6 +36,7 @@ ShellRoot {
     CaptureToast {}
     Clipboard {}
     CalendarPopup {}
+    Keybinds {}
 
     // Етап 7: оновлення і знімки системи
     UpdatesPopup {}
