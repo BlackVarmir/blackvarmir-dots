@@ -297,6 +297,9 @@ EOF
         set_grub GRUB_DISTRIBUTOR '"BlackVarmir Arch"'
         set_grub GRUB_TIMEOUT 3
         set_grub GRUB_TIMEOUT_STYLE hidden
+        # GRUB 2.16 (31_efi_bootnext) додає в меню всі записи UEFI: мережеве завантаження, сам
+        # BlackVarmir, Windows вдруге (os-prober уже його знаходить) і мертві записи старих систем
+        set_grub GRUB_DISABLE_BOOTNEXT true
         set_grub GRUB_THEME "\"$THEME/theme.txt\""
         [[ -f "$THEME/font.pf2" ]] && set_grub GRUB_FONT "\"$THEME/font.pf2\""
         sudo install -m644 "$REPO_DIR"/system/systemd/blackvarmir-boot-{start,ok}.service /etc/systemd/system/
