@@ -20,7 +20,7 @@ packages/pacman.txt         пакети з офіційних репозито�
 packages/aur.txt            пакети з AUR
 home/.config/               конфіги; ~/.config/<тека> — симлінки сюди
   hypr/hyprland.lua         точка входу Hyprland
-  hypr/modules/*.lua        env · monitors · look · animations · input · rules · binds · autostart · vm
+  hypr/modules/*.lua        env · monitors · look · animations · input · rules · apps · binds · autostart · vm
   quickshell/*.qml          уся оболонка (shell.qml — точка входу)
   quickshell/Theme.qml      кольори, шрифти, радіуси, тривалості, закріплені застосунки дока
   quickshell/Strings.qml    словники uk і en; Tr.qml — функція перекладу
