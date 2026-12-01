@@ -118,7 +118,16 @@ elif [[ -n "$DGPU_ADDR" ]]; then
             if pacman -Q "$p" &>/dev/null; then sudo pacman -Rdd --noconfirm "$p"; fi
         done
         if (( ${#HEADERS[@]} )); then sudo pacman -S --needed --noconfirm "${HEADERS[@]}"; fi
-        paru -S --needed --noconfirm nvidia-580xx-dkms nvidia-580xx-utils nvidia-prime
+        # Спершу драйвер 580 з AUR, і лише потім nvidia-prime: інакше pacman задовольняє залежність
+        # nvidia-prime від nvidia-utils поточною гілкою 590+ (без Pascal), і nvidia-580xx-utils
+        # уже не ставиться через конфлікт — система лишається без драйвера Nvidia.
+        if pacman -Q nvidia-utils &>/dev/null && ! pacman -Q nvidia-580xx-utils &>/dev/null; then
+            sudo pacman -Rdd --noconfirm nvidia-utils
+            if pacman -Q lib32-nvidia-utils &>/dev/null; then sudo pacman -Rdd --noconfirm lib32-nvidia-utils; fi
+        fi
+        paru -S --needed --noconfirm nvidia-580xx-dkms nvidia-580xx-utils
+        if grep -q '^\[multilib\]' /etc/pacman.conf; then paru -S --needed --noconfirm lib32-nvidia-580xx-utils; fi
+        sudo pacman -S --needed --noconfirm nvidia-prime
     else
         info "Сучасна Nvidia (Turing і новіші) → nvidia-open-dkms"
         sudo pacman -S --needed --noconfirm ${HEADERS[@]+"${HEADERS[@]}"} nvidia-open-dkms nvidia-utils nvidia-prime
