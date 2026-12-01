@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Межа заряду батареї: батарея, яку весь час тримають на 100%, зношується швидше.
+#   blackvarmir-battery-limit set <full|80|60>   зберегти вибір і застосувати
+#   blackvarmir-battery-limit apply             застосувати збережене (служба при завантаженні)
+#   blackvarmir-battery-limit supported         код 0, якщо ноутбук уміє обмежувати заряд
+# Вибір лежить у /etc/blackvarmir/battery-limit. Частина ноутбуків (Dell, Lenovo) пам'ятає межу
+# у прошивці, інші скидають її при завантаженні — тому служба застосовує її щоразу.
+
+set -euo pipefail
+
+CONF="${BV_BATTERY_CONF:-/etc/blackvarmir/battery-limit}"
+PS="${BV_POWER_SUPPLY:-/sys/class/power_supply}"   # змінні — лише для тестів
+
+batteries() {
+    local b
+    for b in "$PS"/BAT*; do
+        [[ -w "$b/charge_control_end_threshold" ]] && echo "$b"
+    done
+    return 0
+}
+
+write() { [[ -e "$1" ]] && echo "$2" > "$1" 2>/dev/null; }
+
+apply_one() {
+    local bat="$1" mode="$2" start end
+    case "$mode" in
+        80)   start=75; end=80 ;;
+        60)   start=55; end=60 ;;
+        full) start=95; end=100 ;;
+        *) return 1 ;;
+    esac
+    # Пороги мусять лишатися в порядку start < end на кожному кроці:
+    # коли межа росте, спершу піднімаємо end, коли падає — спершу опускаємо start.
+    if (( end >= $(cat "$bat/charge_control_end_threshold" 2>/dev/null || echo 100) )); then
+        write "$bat/charge_control_end_threshold" "$end" || true
+        write "$bat/charge_control_start_threshold" "$start" || true
+    else
+        write "$bat/charge_control_start_threshold" "$start" || true
+        write "$bat/charge_control_end_threshold" "$end" || true
+    fi
+    # Dell: пороги діють лише в режимі Custom; «повний заряд» — звичайний режим Standard
+    if [[ -e "$bat/charge_types" ]]; then
+        if [[ "$mode" == full ]]; then write "$bat/charge_types" Standard || true
+        else write "$bat/charge_types" Custom || true; fi
+    fi
+}
+
+apply_all() {
+    local mode="$1" bat found=0
+    while read -r bat; do
+        [[ -n "$bat" ]] || continue
+        found=1
+        apply_one "$bat" "$mode"
+    done < <(batteries)
+    (( found ))
+}
+
+case "${1:-}" in
+    set)
+        case "${2:-}" in full|80|60) ;; *) echo "очікується full, 80 або 60" >&2; exit 1 ;; esac
+        install -Dm644 /dev/null "$CONF"
+        echo "$2" > "$CONF"
+        apply_all "$2"
+        ;;
+    apply)
+        [[ -r "$CONF" ]] || exit 0
+        apply_all "$(cat "$CONF")" || true
+        ;;
+    supported)
+        [[ -n "$(batteries)" ]]
+        ;;
+    *)
+        echo "використання: $0 set <full|80|60> | apply | supported" >&2
+        exit 1
+        ;;
+esac

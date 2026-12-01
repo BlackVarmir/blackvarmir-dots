@@ -252,6 +252,7 @@ Singleton {
             property int lockAfter: 300
             property int sleepAfter: 1200
             property string lid: "suspend"
+            property string batteryLimit: "full"
         }
     }
 

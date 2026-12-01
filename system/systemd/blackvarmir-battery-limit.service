@@ -1,0 +1,11 @@
+[Unit]
+Description=BlackVarmir: межа заряду батареї
+After=systemd-udev-settle.service
+ConditionPathExists=/etc/blackvarmir/battery-limit
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/blackvarmir-battery-limit apply
+
+[Install]
+WantedBy=multi-user.target
