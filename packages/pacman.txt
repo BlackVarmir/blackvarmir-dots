@@ -64,6 +64,10 @@ grim
 slurp
 wf-recorder
 satty
+hyprpicker          # піпетка кольору (Super + Print)
+tesseract           # розпізнавання тексту зі знімка (Super + Ctrl + Print)
+tesseract-data-eng
+tesseract-data-ukr
 wtype
 curl
 brightnessctl
