@@ -205,6 +205,8 @@ info "Перевірити без виходу: sddm-greeter-qt6 --test-mode --t
 
 step "Помічник застосунку «Налаштування»"
 sudo install -Dm755 "$REPO_DIR/system/bin/blackvarmir-settings-helper" /usr/local/bin/blackvarmir-settings-helper
+# Оновлення з вікна «Оновлення»: ключі, paru -Syu, пакети-сироти
+sudo install -Dm755 "$REPO_DIR/system/bin/blackvarmir-system-update" /usr/local/bin/blackvarmir-system-update
 sudo install -d /usr/share/sddm/faces
 info "Зміна мови, часового поясу, кришки і аватара просить пароль через pkexec"
 
