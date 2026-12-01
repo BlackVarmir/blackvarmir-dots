@@ -155,6 +155,97 @@ bind(mod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true }, "kb.win.dr
 bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true }, "kb.win.resize")
 
 ------------------------------------------------------------
+-- Додаткові дії з вікнами (за мотивами Omarchy)
+------------------------------------------------------------
+
+-- Super + O: «відкріпити» вікно — плаваюче, 70% екрана, по центру, поверх усіх столів.
+-- Повторне натискання повертає його назад у плитку.
+bind(mod .. " + O", function()
+    local w = hl.get_active_window()
+    if not w then return end
+    if w.pinned then
+        hl.dispatch(hl.dsp.window.pin())
+        hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
+    else
+        local m = hl.get_active_monitor()
+        if not w.floating then
+            hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
+        end
+        if m then
+            local scale = m.scale or 1
+            hl.dispatch(hl.dsp.window.resize({ x = math.floor(m.width / scale * 0.7), y = math.floor(m.height / scale * 0.7) }))
+        end
+        hl.dispatch(hl.dsp.window.center())
+        hl.dispatch(hl.dsp.window.pin())
+        hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top" }))
+    end
+end, nil, "kb.win.pop")
+
+-- Super + Ctrl + F: «на весь екран» лише для застосунку — він ховає свої панелі,
+-- а вікно лишається в плитці (зручно для браузера чи відео поруч з іншим вікном)
+bind(mod .. " + CTRL + F", hl.dsp.exec_cmd([[
+if [ "$(hyprctl activewindow -j | jq -r '.fullscreenClient // 0')" = 2 ]; then c=0; else c=2; fi
+hyprctl dispatch "hl.dsp.window.fullscreen_state({ internal = 0, client = $c })"
+]]), nil, "kb.win.tiledFullscreen")
+
+-- Ctrl + Alt + Delete: закрити всі вікна і перейти на перший стіл.
+-- Застосунки з незбереженими змінами самі спитають, що з ними робити.
+bind("CTRL + ALT + DELETE", function()
+    for _, w in ipairs(hl.get_windows()) do
+        hl.dispatch(hl.dsp.window.close({ window = "address:" .. tostring(w.address) }))
+    end
+    hl.dispatch(hl.dsp.focus({ workspace = 1 }))
+end, nil, "kb.win.closeAll")
+
+-- Зміна розміру клавіатурою: Super + - / = (ширина), з Shift — висота.
+-- З Alt — дрібним кроком, з Ctrl — великим.
+for _, step in ipairs({ { "", 100 }, { "ALT + ", 25 }, { "CTRL + ", 300 } }) do
+    local prefix, px = step[1], step[2]
+    bind(mod .. " + " .. prefix .. "minus",         hl.dsp.window.resize({ x = -px, y = 0, relative = true }), { repeating = true }, prefix == "" and "kb.win.narrower" or nil)
+    bind(mod .. " + " .. prefix .. "equal",         hl.dsp.window.resize({ x = px,  y = 0, relative = true }), { repeating = true }, prefix == "" and "kb.win.wider" or nil)
+    bind(mod .. " + SHIFT + " .. prefix .. "minus", hl.dsp.window.resize({ x = 0, y = -px, relative = true }), { repeating = true }, prefix == "" and "kb.win.shorter" or nil)
+    bind(mod .. " + SHIFT + " .. prefix .. "equal", hl.dsp.window.resize({ x = 0, y = px,  relative = true }), { repeating = true }, prefix == "" and "kb.win.taller" or nil)
+end
+
+-- Кілька моніторів: Super + Shift + Alt + стрілка переносить весь стіл,
+-- Super + Shift + Ctrl + стрілка — лише вікно (і фокус іде за ним)
+local arrows = { left = "l", right = "r", up = "u", down = "d" }
+for key, dir in pairs(arrows) do
+    bind(mod .. " + SHIFT + ALT + " .. key, function()
+        local target = hl.get_monitor(dir)
+        if target then hl.dispatch(hl.dsp.workspace.move({ monitor = target.name })) end
+    end, nil, "kb.ws.toMonitor")
+    bind(mod .. " + SHIFT + CTRL + " .. key, function()
+        local target = hl.get_monitor(dir)
+        if target then hl.dispatch(hl.dsp.window.move({ monitor = target.name })) end
+    end, nil, "kb.win.toMonitor")
+end
+
+-- Super + Shift + Backspace: прибрати відступи між вікнами і повернути їх
+local saved_gaps = nil
+bind(mod .. " + SHIFT + BACKSPACE", function()
+    if saved_gaps then
+        hl.config({ general = { gaps_in = saved_gaps[1], gaps_out = saved_gaps[2] } })
+        saved_gaps = nil
+    else
+        saved_gaps = { hl.get_config("general.gaps_in"), hl.get_config("general.gaps_out") }
+        hl.config({ general = { gaps_in = 0, gaps_out = 0 } })
+    end
+end, nil, "kb.win.gaps")
+
+-- Super + Print: піпетка — колір під курсором іде в буфер обміну
+bind(mod .. " + Print", hl.dsp.exec_cmd("pkill hyprpicker || hyprpicker -a"), nil, "kb.sys.picker")
+
+-- Super + Ctrl + Print: розпізнати текст з виділеної області (англійська й українська) і скопіювати
+bind(mod .. " + CTRL + Print", hl.dsp.exec_cmd([[
+command -v tesseract >/dev/null || { notify-send -a BlackVarmir "OCR" "Потрібен пакет tesseract"; exit 1; }
+area="$(slurp 2>/dev/null)" || exit 0
+text="$(grim -g "$area" - | tesseract stdin stdout --oem 1 --psm 6 -l eng+ukr --dpi 300 -c preserve_interword_spaces=1 2>/dev/null)"
+if [ -n "$text" ]; then printf '%s' "$text" | wl-copy; notify-send -a BlackVarmir "Текст скопійовано" "$(printf '%s' "$text" | head -c 120)"
+else notify-send -a BlackVarmir "OCR" "Текст не знайдено"; fi
+]]), nil, "kb.sys.ocr")
+
+------------------------------------------------------------
 -- Робочі столи 1–10 (Super + 0 — десятий). Порожні створюються й зникають самі.
 ------------------------------------------------------------
 for i = 1, 10 do
@@ -211,6 +302,13 @@ bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SIN
 bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true })
 bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  media)
 bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  media)
+-- З Alt — крок 1%; Shift + яскравість — одразу максимум чи мінімум
+bind("ALT + XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 1%+"), media)
+bind("ALT + XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%-"),      media)
+bind("ALT + XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -n2 set 1%+"),                     media)
+bind("ALT + XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -n2 set 1%-"),                     media)
+bind("SHIFT + XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 100%"), { locked = true })
+bind("SHIFT + XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -n2 set 1%"), { locked = true })
 -- Підсвітка клавіатури (на багатьох ноутбуках Fn-клавіша міняє її сама — індикатор покаже і це)
 bind("XF86KbdBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -d '*::kbd_backlight' set +1"),     media)
 bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("brightnessctl -d '*::kbd_backlight' set 1-"),     media)

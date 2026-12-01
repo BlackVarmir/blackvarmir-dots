@@ -22,6 +22,12 @@ if exists("/dev/dri/igpu") then
     hl.env("AQ_DRM_DEVICES", devices)
 end
 
+-- GTK 4.16+ малює через Vulkan, і на ноутбуках з Nvidia GTK4-застосунки (Nautilus,
+-- Loupe) інколи відкриваються порожніми або падають. OpenGL цього не має.
+if exists("/dev/dri/dgpu") or exists("/proc/driver/nvidia/version") then
+    hl.env("GSK_RENDERER", "gl")
+end
+
 -- Курсор
 hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
 hl.env("XCURSOR_SIZE", "24")

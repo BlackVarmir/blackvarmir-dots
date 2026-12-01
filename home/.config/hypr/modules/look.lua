@@ -65,6 +65,11 @@ hl.config({
         focus_on_activate        = true,
         animate_manual_resizes   = false,
         key_press_enables_dpms   = true,
+        -- Змінна частота оновлення лише для повноекранних вікон (ігри, відео): на столі
+        -- немає мерехтіння від перемикання частоти. Екран без VRR цього не помітить.
+        vrr                      = 2,
+        -- Застосунок, що завис, отримує діалог «не відповідає» трохи пізніше
+        anr_missed_pings         = 3,
         mouse_move_enables_dpms  = true,
         -- Якщо екран блокування (Quickshell) впаде, його можна перезапустити, не втративши сеанс
         allow_session_lock_restore = true,
@@ -74,12 +79,36 @@ hl.config({
     },
 
     render = {
-        -- Повноекранні ігри та відео в обхід композиції, коли застосунок позначає вміст як «game»
-        direct_scanout = 2,
+        -- Повноекранні вікна виводяться на екран напряму, в обхід композиції. Режим 2 (авто)
+        -- пропускає ігри через Proton: вони не позначають вміст як «game».
+        direct_scanout = 1,
+    },
+
+    binds = {
+        -- Прихований стіл (Super + S) ховається при перемиканні столу
+        hide_special_on_workspace_change = true,
+    },
+
+    xwayland = {
+        -- XWayland-застосунки малюються в рідній роздільності, а не розмиваються при масштабуванні
+        force_zero_scaling = true,
+    },
+
+    ecosystem = {
+        no_update_news   = true,
+        no_donation_nag  = true,
     },
 
     cursor = {
         inactive_timeout = 5,
         hide_on_key_press = true,
+        -- Курсор переходить у центр столу, на який перемкнулися
+        warp_on_change_workspace = 1,
     },
 })
+
+-- Без системного «бип» (невдале автодоповнення в терміналі тощо). Опція з'явилася
+-- в новіших Hyprland, тож ставимо її, лише якщо вона є.
+if hl.get_config("misc.bell_sound") ~= nil then
+    hl.config({ misc = { bell_sound = "none" } })
+end

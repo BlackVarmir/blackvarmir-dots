@@ -14,6 +14,7 @@
 #   snapshot-keep    <5|10|20>  скільки автоматичних знімків тримати
 #   snapshot-daily   <on|off>   щоденний знімок (таймлайн snapper)
 #   snapshot-updates <on|off>   знімок перед кожною транзакцією pacman (snap-pac)
+#   battery-limit    <full|80|60> межа заряду батареї (blackvarmir-battery-limit)
 #
 # Кожен аргумент перевіряється за суворим шаблоном — довільних команд скрипт не виконує.
 
@@ -133,6 +134,11 @@ EOF
     snapshot-updates)
         case "${1:-}" in on) v=True ;; off) v=False ;; *) die "очікується on або off" ;; esac
         printf '# Згенеровано «Налаштуваннями» BlackVarmir\n[root]\nsnapshot = %s\n' "$v" > /etc/snap-pac.ini
+        ;;
+    battery-limit)
+        case "${1:-}" in full|80|60) ;; *) die "очікується full, 80 або 60" ;; esac
+        /usr/local/bin/blackvarmir-battery-limit set "$1"
+        systemctl enable blackvarmir-battery-limit.service >/dev/null 2>&1 || true
         ;;
     *)
         die "невідома дія: $action"

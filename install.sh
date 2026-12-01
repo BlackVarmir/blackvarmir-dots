@@ -182,7 +182,8 @@ else
 fi
 
 step "Служби"
-for unit in NetworkManager bluetooth power-profiles-daemon plocate-updatedb.timer linux-modules-cleanup; do
+# fwupd-refresh.timer раз на день оновлює список прошивок (вікно «Оновлення» → «Прошивки»)
+for unit in NetworkManager bluetooth power-profiles-daemon plocate-updatedb.timer linux-modules-cleanup fwupd-refresh.timer; do
     sudo systemctl enable "$unit" >/dev/null 2>&1 && info "✓ $unit" || warn "не вдалося увімкнути $unit"
 done
 if systemctl is-enabled display-manager.service &>/dev/null; then
@@ -205,7 +206,12 @@ info "Перевірити без виходу: sddm-greeter-qt6 --test-mode --t
 
 step "Помічник застосунку «Налаштування»"
 sudo install -Dm755 "$REPO_DIR/system/bin/blackvarmir-settings-helper" /usr/local/bin/blackvarmir-settings-helper
+# Оновлення з вікна «Оновлення»: ключі, paru -Syu, пакети-сироти
+sudo install -Dm755 "$REPO_DIR/system/bin/blackvarmir-system-update" /usr/local/bin/blackvarmir-system-update
 sudo install -d /usr/share/sddm/faces
+# Межа заряду батареї (Налаштування → Живлення); служба застосовує її при завантаженні
+sudo install -Dm755 "$REPO_DIR/system/bin/blackvarmir-battery-limit" /usr/local/bin/blackvarmir-battery-limit
+sudo install -m644 "$REPO_DIR/system/systemd/blackvarmir-battery-limit.service" /etc/systemd/system/
 info "Зміна мови, часового поясу, кришки і аватара просить пароль через pkexec"
 
 # ── 6. Конфіги користувача (симлінки, старі — у резервну копію) ──

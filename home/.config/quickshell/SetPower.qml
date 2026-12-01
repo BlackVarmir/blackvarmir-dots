@@ -1,7 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Io
 
-// Живлення: коли приглушувати екран, блокувати і засинати (hypridle), що робити з кришкою.
+// Живлення: коли приглушувати екран, блокувати і засинати (hypridle), що робити з кришкою,
+// до скількох відсотків заряджати батарею.
 SetPage {
     id: page
 
@@ -17,6 +19,19 @@ SetPage {
     }
     function opts(list) {
         return list.map(v => ({ value: v, label: minutes(v) }));
+    }
+
+    // Межу заряду показуємо лише там, де ноутбук її підтримує
+    property bool batterySupported: false
+    Process {
+        running: true
+        command: ["sh", "-c", "ls /sys/class/power_supply/BAT*/charge_control_end_threshold"]
+        onExited: (code, status) => page.batterySupported = code === 0
+    }
+
+    RootAction {
+        id: batteryAction
+        onFinished: ok => page.error = ok ? "" : Tr.t("set.rootFailed")
     }
 
     RootAction {
@@ -82,6 +97,27 @@ SetPage {
                 ]
                 current: Settings.data.lid
                 onPicked: v => { Settings.set("lid", v); lidAction.run(["lid", v]); }
+            }
+        }
+    }
+
+    SetCard {
+        visible: page.batterySupported
+        label: Tr.t("powerset.batteryEyebrow")
+
+        SetRow {
+            divider: false
+            stacked: true
+            label: Tr.t("powerset.batteryLimit")
+            hint: Tr.t("powerset.batteryLimitHint")
+            Segmented {
+                options: [
+                    { value: "full", label: Tr.t("powerset.batteryFull") },
+                    { value: "80", label: "80%" },
+                    { value: "60", label: "60%" }
+                ]
+                current: Settings.data.batteryLimit
+                onPicked: v => { Settings.set("batteryLimit", v); batteryAction.run(["battery-limit", v]); }
             }
         }
     }
