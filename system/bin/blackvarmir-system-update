@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Оновлення системи з вікна «Оновлення» (Quickshell відкриває його в плаваючому kitty).
+#  1. Спершу ключі archlinux-keyring: якщо пакети підписано новими ключами, а ключі
+#     застарілі, pacman зупиняється з помилкою «invalid or corrupted package (PGP signature)».
+#  2. Повне оновлення: paru -Syu (або pacman -Syu без paru). Знімок перед ним робить snap-pac.
+#  3. Пакети-сироти (залежності, які вже нічому не потрібні) — запропонувати видалити.
+
+set -uo pipefail
+
+if [[ "${LANG:-}" == uk* ]]; then
+    T_KEYRING="Оновлюю ключі archlinux-keyring…"
+    T_ORPHANS="Пакети, які вже нічому не потрібні"
+    T_REMOVE="Видалити їх? [т/Н] "
+    T_DONE="Готово."
+else
+    T_KEYRING="Updating archlinux-keyring…"
+    T_ORPHANS="Packages nothing needs any more"
+    T_REMOVE="Remove them? [y/N] "
+    T_DONE="Done."
+fi
+
+bold() { printf '\n\e[1m%s\e[0m\n' "$1"; }
+
+bold "$T_KEYRING"
+sudo pacman -Sy --needed --noconfirm archlinux-keyring || true
+
+if command -v paru >/dev/null; then
+    paru -Syu
+else
+    sudo pacman -Syu
+fi
+status=$?
+
+mapfile -t orphans < <(pacman -Qdtq 2>/dev/null)
+if (( ${#orphans[@]} > 0 )); then
+    bold "$T_ORPHANS (${#orphans[@]}):"
+    printf '  %s\n' "${orphans[@]}"
+    read -r -p "$T_REMOVE" answer
+    case "${answer,,}" in
+        y|yes|т|так) sudo pacman -Rns --noconfirm "${orphans[@]}" ;;
+    esac
+fi
+
+bold "$T_DONE"
+exit "$status"

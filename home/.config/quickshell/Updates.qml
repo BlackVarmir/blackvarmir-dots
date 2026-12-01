@@ -111,7 +111,9 @@ Singleton {
             stale ? Tr.t("upd.notifyStale") : Tr.t("upd.notifyMany")]);
     }
 
-    // Оновити: плаваючий термінал; знімок перед оновленням зробить snap-pac
+    // Оновити: плаваючий термінал; знімок перед оновленням зробить snap-pac.
+    // blackvarmir-system-update спершу оновлює ключі, а після — пропонує прибрати пакети-сироти.
+    // Поки install.sh його не поставив, лишається звичайне paru -Syu.
     function upgrade() {
         Panels.closeAll();
         running = true;
@@ -120,7 +122,8 @@ Singleton {
     Process {
         id: upgrader
         command: ["kitty", "--class", "kitty-float", "--title", Tr.t("upd.terminalTitle"), "-e", "bash", "-c",
-            'if command -v paru >/dev/null; then paru -Syu; else sudo pacman -Syu; fi; echo; read -r -p "$1" _', "upgrade", Tr.t("about.pressEnter")]
+            'if command -v blackvarmir-system-update >/dev/null; then blackvarmir-system-update; ' +
+            'elif command -v paru >/dev/null; then paru -Syu; else sudo pacman -Syu; fi; echo; read -r -p "$1" _', "upgrade", Tr.t("about.pressEnter")]
         onExited: {
             up.running = false;
             up.check();

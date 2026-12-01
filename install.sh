@@ -205,6 +205,8 @@ info "Перевірити без виходу: sddm-greeter-qt6 --test-mode --t
 
 step "Помічник застосунку «Налаштування»"
 sudo install -Dm755 "$REPO_DIR/system/bin/blackvarmir-settings-helper" /usr/local/bin/blackvarmir-settings-helper
+# Оновлення з вікна «Оновлення»: ключі, paru -Syu, пакети-сироти
+sudo install -Dm755 "$REPO_DIR/system/bin/blackvarmir-system-update" /usr/local/bin/blackvarmir-system-update
 sudo install -d /usr/share/sddm/faces
 # Межа заряду батареї (Налаштування → Живлення); служба застосовує її при завантаженні
 sudo install -Dm755 "$REPO_DIR/system/bin/blackvarmir-battery-limit" /usr/local/bin/blackvarmir-battery-limit
