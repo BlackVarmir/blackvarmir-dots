@@ -3,6 +3,7 @@
 
 Запуск з кореня репозиторію: python3 scripts/check-strings.py
 Ключі, що збираються динамічно ("set." + id), перелічено в DYNAMIC нижче.
+Описи гарячих клавіш (kb.*) беруться з ~/.config/hypr/modules/*.lua.
 """
 import pathlib
 import re
@@ -23,6 +24,15 @@ for f in QS.glob("*.qml"):
     used |= set(re.findall(r'Tr\.t\("([\w.]+)"', f.read_text(encoding="utf-8")))
     used |= set(re.findall(r'Tr\.plural\([^,]+,\s*"([\w.]+)"', f.read_text(encoding="utf-8")))
     used |= set(re.findall(r'\["(about\.\w+)"', f.read_text(encoding="utf-8")))
+
+# Описи гарячих клавіш (binds.lua) — ключі kb.<група>.<дія>; шпаргалка (Keybinds.qml) додає
+# заголовок групи kb.g.<група>
+HYPR = QS.parent / "hypr/modules"
+for f in HYPR.glob("*.lua"):
+    for key in re.findall(r'"(kb\.[\w.]+)"', f.read_text(encoding="utf-8")):
+        used.add(key)
+        used.add("kb.g." + key.split(".")[1])
+used |= {"kb.key.lmb", "kb.key.rmb", "kb.key.wheel"}
 
 used = {k for k in used if not k.endswith(".")}
 src = (QS / "Strings.qml").read_text(encoding="utf-8")

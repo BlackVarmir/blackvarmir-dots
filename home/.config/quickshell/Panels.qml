@@ -12,6 +12,7 @@ import Quickshell.Io
 //   qs ipc call settings toggle    — Super + ,   (qs ipc call settings show display — одразу розділ)
 //   qs ipc call clipboard toggle   — Super + V
 //   qs ipc call calendar toggle    — клік по годиннику
+//   qs ipc call keybinds toggle    — Super + K (шпаргалка гарячих клавіш)
 //   qs ipc call capture …          — Print (див. Capture.qml)
 Singleton {
     id: panels
@@ -23,6 +24,7 @@ Singleton {
     property bool calendarOpen: false
     property bool captureOpen: false
     property bool updatesOpen: false
+    property bool keybindsOpen: false
     // Вікно налаштувань — звичайне вікно, тож оверлеї при його відкритті просто ховаються
     property bool settingsOpen: false
     property string settingsSection: "lang"
@@ -41,6 +43,7 @@ Singleton {
         calendarOpen = false;
         captureOpen = false;
         updatesOpen = false;
+        keybindsOpen = false;
     }
 
     function toggleSpotlight() { const v = !spotlightOpen; closeAll(); spotlightOpen = v; }
@@ -57,6 +60,7 @@ Singleton {
     function toggleClipboard() { const v = !clipboardOpen; closeAll(); clipboardOpen = v; }
     function toggleUpdates()   { const v = !updatesOpen;   closeAll(); updatesOpen = v; }
     function toggleCalendar()  { const v = !calendarOpen;  closeAll(); calendarOpen = v; }
+    function toggleKeybinds()  { const v = !keybindsOpen;  closeAll(); keybindsOpen = v; }
 
     IpcHandler {
         target: "spotlight"
@@ -84,6 +88,12 @@ Singleton {
         function toggle(): void { panels.toggleClipboard(); }
         function open(): void { panels.closeAll(); panels.clipboardOpen = true; }
         function close(): void { panels.clipboardOpen = false; }
+    }
+
+    IpcHandler {
+        target: "keybinds"
+        function toggle(): void { panels.toggleKeybinds(); }
+        function close(): void { panels.keybindsOpen = false; }
     }
 
     IpcHandler {
