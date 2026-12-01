@@ -206,6 +206,9 @@ info "Перевірити без виходу: sddm-greeter-qt6 --test-mode --t
 step "Помічник застосунку «Налаштування»"
 sudo install -Dm755 "$REPO_DIR/system/bin/blackvarmir-settings-helper" /usr/local/bin/blackvarmir-settings-helper
 sudo install -d /usr/share/sddm/faces
+# Межа заряду батареї (Налаштування → Живлення); служба застосовує її при завантаженні
+sudo install -Dm755 "$REPO_DIR/system/bin/blackvarmir-battery-limit" /usr/local/bin/blackvarmir-battery-limit
+sudo install -m644 "$REPO_DIR/system/systemd/blackvarmir-battery-limit.service" /etc/systemd/system/
 info "Зміна мови, часового поясу, кришки і аватара просить пароль через pkexec"
 
 # ── 6. Конфіги користувача (симлінки, старі — у резервну копію) ──

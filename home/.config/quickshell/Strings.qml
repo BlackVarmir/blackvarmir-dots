@@ -429,6 +429,10 @@ Singleton {
         "powerset.lidHint": "Від мережі живлення — так само",
         "powerset.lidLock": "Заблокувати",
         "powerset.lidIgnore": "Нічого не робити",
+        "powerset.batteryEyebrow": "БАТАРЕЯ",
+        "powerset.batteryLimit": "Заряджати до",
+        "powerset.batteryLimitHint": "Якщо ноутбук майже завжди від мережі, 80% продовжить життя батареї",
+        "powerset.batteryFull": "100%",
 
         // Користувач
         "user.subtitle": "Обліковий запис і екран входу",
@@ -966,6 +970,10 @@ Singleton {
         "powerset.lidHint": "Same when plugged in",
         "powerset.lidLock": "Lock",
         "powerset.lidIgnore": "Do nothing",
+        "powerset.batteryEyebrow": "BATTERY",
+        "powerset.batteryLimit": "Charge up to",
+        "powerset.batteryLimitHint": "If the laptop is almost always plugged in, 80% keeps the battery healthy longer",
+        "powerset.batteryFull": "100%",
 
         "user.subtitle": "Account and login screen",
         "user.eyebrow": "ACCOUNT",
