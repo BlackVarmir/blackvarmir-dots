@@ -20,6 +20,7 @@ Singleton {
     property real lastUpgrade: 0        // мс, з /var/log/pacman.log
     property var news: []               // [{ title, link, date }] — новіші за lastUpgrade
     property bool running: false        // термінал з оновленням відкритий
+    property var firmware: []           // [{ name, from, to }] — оновлення прошивок від fwupd
 
     readonly property string helper: "paru"
 
@@ -28,6 +29,7 @@ Singleton {
         checking = true;
         probe.running = true;
         newsProbe.running = true;
+        fwProbe.running = true;
     }
 
     Timer { interval: 3 * 3600 * 1000; repeat: true; running: true; onTriggered: up.check() }
@@ -68,6 +70,25 @@ Singleton {
             }
         }
         onExited: code => { if (code !== 0) up.checking = false; }
+    }
+
+    // Прошивки (fwupd): BIOS, Thunderbolt, SSD тощо. Список прошивок раз на день оновлює
+    // fwupd-refresh.timer, тож тут лише читаємо його, без мережі й без root.
+    Process {
+        id: fwProbe
+        command: ["sh", "-c", "command -v fwupdmgr >/dev/null && fwupdmgr get-updates --json --no-unreported-check --no-metadata-check 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = [];
+                try {
+                    for (const d of (JSON.parse(text).Devices ?? [])) {
+                        const r = (d.Releases ?? [])[0];
+                        if (r) out.push({ name: d.Name ?? "?", from: d.Version ?? "?", to: r.Version ?? "?" });
+                    }
+                } catch (e) {}
+                up.firmware = out;
+            }
+        }
     }
 
     // Новини Arch (RSS)
@@ -128,6 +149,18 @@ Singleton {
             up.running = false;
             up.check();
         }
+    }
+
+    // Оновити прошивки: fwupdmgr сам спитає підтвердження і, якщо треба, перезавантаження
+    function upgradeFirmware() {
+        Panels.closeAll();
+        firmwareUpgrader.running = true;
+    }
+    Process {
+        id: firmwareUpgrader
+        command: ["kitty", "--class", "kitty-float", "--title", Tr.t("upd.firmwareTitle"), "-e", "bash", "-c",
+            'fwupdmgr refresh --force; fwupdmgr update; echo; read -r -p "$1" _', "firmware", Tr.t("about.pressEnter")]
+        onExited: fwProbe.running = true
     }
 
     function sizeText() {
