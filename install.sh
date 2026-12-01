@@ -182,7 +182,8 @@ else
 fi
 
 step "Служби"
-for unit in NetworkManager bluetooth power-profiles-daemon plocate-updatedb.timer linux-modules-cleanup; do
+# fwupd-refresh.timer раз на день оновлює список прошивок (вікно «Оновлення» → «Прошивки»)
+for unit in NetworkManager bluetooth power-profiles-daemon plocate-updatedb.timer linux-modules-cleanup fwupd-refresh.timer; do
     sudo systemctl enable "$unit" >/dev/null 2>&1 && info "✓ $unit" || warn "не вдалося увімкнути $unit"
 done
 if systemctl is-enabled display-manager.service &>/dev/null; then

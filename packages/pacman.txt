@@ -14,6 +14,7 @@ pipewire-pulse
 pipewire-alsa
 wireplumber
 power-profiles-daemon
+fwupd               # оновлення прошивок: BIOS, Thunderbolt, SSD (вікно «Оновлення»)
 zram-generator
 plocate
 xdg-user-dirs

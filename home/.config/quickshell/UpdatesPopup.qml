@@ -201,6 +201,32 @@ PanelWindow {
                     model: Updates.aur
                     PkgRow {}
                 }
+                Text {
+                    visible: Updates.firmware.length > 0
+                    Layout.leftMargin: 18
+                    Layout.topMargin: 10
+                    Layout.bottomMargin: 6
+                    text: Tr.t("upd.firmware") + " · " + Updates.firmware.length
+                    color: Theme.textSubtle
+                    font.family: Theme.mono
+                    font.pixelSize: 11
+                    font.letterSpacing: 1.2
+                }
+                Repeater {
+                    model: Updates.firmware
+                    PkgRow {}
+                }
+                Text {
+                    visible: Updates.firmware.length > 0
+                    Layout.leftMargin: 18
+                    Layout.topMargin: 6
+                    Layout.bottomMargin: 6
+                    text: Tr.t("upd.firmwareUpdate")
+                    color: Theme.emeraldLight
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Updates.upgradeFirmware() }
+                }
                 Item { implicitHeight: 10 }
             }
         }
