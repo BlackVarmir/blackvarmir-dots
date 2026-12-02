@@ -77,9 +77,19 @@ fetch() {
     return 0
 }
 
+# reload_ui <попередній коміт>
 reload_ui() {
-    # Quickshell перезавантажується сам, коли змінюються його файли
-    command -v hyprctl >/dev/null && hyprctl reload >/dev/null 2>&1 || true
+    command -v hyprctl >/dev/null || return 0
+    hyprctl reload >/dev/null 2>&1 || true
+    # Змінені файли Quickshell перечитує сам, але нові чи видалені .qml (новий singleton,
+    # нова сторінка) гаряче перезавантаження не бачить: «Warp is not defined». Тоді оболонку
+    # треба перезапустити. Запуск іде через Hyprland, бо цей скрипт сам може бути дочірнім
+    # процесом Quickshell; пауза дає йому дочитати відповідь.
+    local old="${1:-}"
+    [[ -n "$old" ]] || return 0
+    if [[ -n "$(git -C "$REPO" diff --name-only --diff-filter=ADR "$old" HEAD -- home/.config/quickshell 2>/dev/null)" ]]; then
+        hyprctl dispatch 'hl.dsp.exec_cmd("sleep 2; pkill -x qs; sleep 1; qs")' >/dev/null 2>&1 || true
+    fi
 }
 
 snapshot() {
@@ -139,7 +149,7 @@ cmd_apply() {
         return 0
     fi
     [[ -n "$old" ]] && printf '%s\n' "$old" > "$PREV_FILE"
-    reload_ui
+    reload_ui "$old"
     notify "BlackVarmir оновлено" "Версія $(git -C "$REPO" rev-parse --short HEAD)"
     if [[ "$needs" == true ]]; then emit "needs-install"; else emit "updated"; fi
 }
@@ -152,9 +162,11 @@ cmd_rollback() {
         return 0
     fi
     snapshot
+    local before
+    before="$(git -C "$REPO" rev-parse HEAD 2>/dev/null || true)"
     git -C "$REPO" reset -q --hard "$prev" 2>/dev/null || { emit "" "reset-failed"; return 0; }
     rm -f "$PREV_FILE"
-    reload_ui
+    reload_ui "$before"
     notify "BlackVarmir повернуто" "Версія $(git -C "$REPO" rev-parse --short HEAD)"
     emit "rolled-back"
 }
