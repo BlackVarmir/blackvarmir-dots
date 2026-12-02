@@ -28,7 +28,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    // main | wifi | bluetooth | power
+    // main | wifi | bluetooth | vpn | dns | power
     property string page: "main"
     Connections {
         target: Panels
@@ -69,6 +69,7 @@ PanelWindow {
             NotifStore.hiddenCount = 0;
             Sys.refresh();
             Vpn.refresh();
+            Dns.refresh();
             focusCatcher.forceActiveFocus();
         }
     }
@@ -238,6 +239,16 @@ PanelWindow {
                     // Один тунель — перемикається прямо з плитки, інакше відкривається список
                     onClicked: { if (!Vpn.toggleSingle()) cc.page = "vpn"; }
                     onMenuRequested: cc.page = "vpn"
+                }
+                QuickTile {
+                    Layout.fillWidth: true
+                    glyph: "\uf0ac"
+                    title: "DNS"
+                    subtitle: Dns.label()
+                    active: Dns.warp === "on" || Dns.mode !== "auto"
+                    hasMenu: true
+                    onClicked: cc.page = "dns"
+                    onMenuRequested: cc.page = "dns"
                 }
                 QuickTile {
                     Layout.fillWidth: true
@@ -510,6 +521,14 @@ PanelWindow {
             anchors.margins: 18
             active: cc.page === "vpn"
             sourceComponent: CcVpn {
+                onBack: cc.page = "main"
+            }
+        }
+        Loader {
+            anchors.fill: parent
+            anchors.margins: 18
+            active: cc.page === "dns"
+            sourceComponent: CcDns {
                 onBack: cc.page = "main"
             }
         }
