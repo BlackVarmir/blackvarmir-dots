@@ -114,16 +114,19 @@ elif [[ -n "$DGPU_ADDR" ]]; then
     # остання гілка — 580 (nvidia-580xx-* в AUR). Quadro P1000–P5200 у Precision 7530 — це Pascal.
     if grep -qE '\b(GM|GP|GV)[0-9]{3}' <<<"$NV_LINE"; then
         warn "Стара архітектура Nvidia (Maxwell/Pascal/Volta) → гілка драйвера 580 з AUR"
+        # Точна назва пакета, а не pacman -Q: той знаходить і пакет, що лише «надає» назву
+        # (nvidia-580xx-dkms provides nvidia), і тоді pacman -Rdd nvidia падає з «target not found»
+        installed() { pacman -Qq 2>/dev/null | grep -qx "$1"; }
         for p in nvidia nvidia-dkms nvidia-lts nvidia-open nvidia-open-dkms; do
-            if pacman -Q "$p" &>/dev/null; then sudo pacman -Rdd --noconfirm "$p"; fi
+            if installed "$p"; then sudo pacman -Rdd --noconfirm "$p"; fi
         done
         if (( ${#HEADERS[@]} )); then sudo pacman -S --needed --noconfirm "${HEADERS[@]}"; fi
         # Спершу драйвер 580 з AUR, і лише потім nvidia-prime: інакше pacman задовольняє залежність
         # nvidia-prime від nvidia-utils поточною гілкою 590+ (без Pascal), і nvidia-580xx-utils
         # уже не ставиться через конфлікт — система лишається без драйвера Nvidia.
-        if pacman -Q nvidia-utils &>/dev/null && ! pacman -Q nvidia-580xx-utils &>/dev/null; then
+        if installed nvidia-utils && ! installed nvidia-580xx-utils; then
             sudo pacman -Rdd --noconfirm nvidia-utils
-            if pacman -Q lib32-nvidia-utils &>/dev/null; then sudo pacman -Rdd --noconfirm lib32-nvidia-utils; fi
+            if installed lib32-nvidia-utils; then sudo pacman -Rdd --noconfirm lib32-nvidia-utils; fi
         fi
         paru -S --needed --noconfirm nvidia-580xx-dkms nvidia-580xx-utils
         if grep -q '^\[multilib\]' /etc/pacman.conf; then paru -S --needed --noconfirm lib32-nvidia-580xx-utils; fi
