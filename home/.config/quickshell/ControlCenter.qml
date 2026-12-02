@@ -231,13 +231,15 @@ PanelWindow {
                     Layout.fillWidth: true
                     glyph: ""
                     title: "VPN"
-                    subtitle: Vpn.activeCount > 1 ? Tr.t("vpn.activeCount", Vpn.activeCount)
-                        : Vpn.activeCount === 1 ? Vpn.activeList[0].name
-                        : Vpn.tunnels.length === 0 ? Tr.t("cc.vpnNone") : Tr.t("common.off")
-                    active: Vpn.activeCount > 0
+                    // WARP (Cloudflare One) рахується як ще один активний тунель
+                    readonly property var names: (Warp.connected ? [Warp.title] : []).concat(Vpn.activeList.map(t => t.name))
+                    subtitle: names.length > 1 ? Tr.t("vpn.activeCount", names.length)
+                        : names.length === 1 ? names[0]
+                        : (Vpn.tunnels.length === 0 && !Warp.installed) ? Tr.t("cc.vpnNone") : Tr.t("common.off")
+                    active: names.length > 0
                     hasMenu: true
-                    // Один тунель — перемикається прямо з плитки, інакше відкривається список
-                    onClicked: { if (!Vpn.toggleSingle()) cc.page = "vpn"; }
+                    // Один тунель — перемикається прямо з плитки, інакше (або з WARP) відкривається список
+                    onClicked: { if (Warp.installed || !Vpn.toggleSingle()) cc.page = "vpn"; }
                     onMenuRequested: cc.page = "vpn"
                 }
                 QuickTile {
@@ -245,7 +247,7 @@ PanelWindow {
                     glyph: "\uf0ac"
                     title: "DNS"
                     subtitle: Dns.label()
-                    active: Dns.warp === "on" || Dns.mode !== "auto"
+                    active: Warp.connected || Dns.mode !== "auto"
                     hasMenu: true
                     onClicked: cc.page = "dns"
                     onMenuRequested: cc.page = "dns"

@@ -7,8 +7,8 @@ import Quickshell.Io
 // DNS для всіх мереж: глобальний DNS NetworkManager у
 // /etc/NetworkManager/conf.d/90-blackvarmir-dns.conf (пише blackvarmir-settings-helper через pkexec).
 // Режим читається з самого файлу, тож окремого збереженого налаштування немає.
-// Якщо підключено Cloudflare WARP / Cloudflare One, DNS іде через нього (правила команди),
-// а вибраний тут сервер діє, коли WARP відключено.
+// Якщо підключено Cloudflare WARP / Cloudflare One (Warp.qml), DNS іде через нього
+// (правила команди), а вибраний тут сервер діє, коли WARP відключено.
 Singleton {
     id: dns
 
@@ -18,8 +18,6 @@ Singleton {
     property string servers: ""
     // Сервери, які зараз у /etc/resolv.conf
     property string current: ""
-    // "" — WARP не встановлено, "on" — підключено, "off" — відключено
-    property string warp: ""
 
     property bool busy: false
     property string error: ""
@@ -32,7 +30,7 @@ Singleton {
     ]
 
     function label() {
-        if (warp === "on") return "Cloudflare One";
+        if (Warp.connected) return Warp.title;
         if (mode === "custom") return servers.split(",")[0];
         const p = presets.find(x => x.id === mode);
         return p ? p.name : Tr.t("dns.auto");
@@ -40,6 +38,7 @@ Singleton {
 
     function refresh() {
         if (!probe.running) probe.running = true;
+        Warp.refresh();
     }
 
     // «1.1.1.1 8.8.8.8;…» → «1.1.1.1,8.8.8.8»; порожньо, якщо щось схоже на сміття
@@ -64,6 +63,12 @@ Singleton {
         root.run(args);
     }
 
+    // WARP підміняє /etc/resolv.conf: після його перемикання перечитати сервери
+    Connections {
+        target: Warp
+        function onStatusChanged() { if (!probe.running) probe.running = true; }
+    }
+
     RootAction {
         id: root
         onFinished: ok => {
@@ -85,10 +90,7 @@ Singleton {
             'f=/etc/NetworkManager/conf.d/90-blackvarmir-dns.conf; ' +
             'echo "mode=$(sed -n "s/^# blackvarmir-dns=//p" "$f" 2>/dev/null)"; ' +
             'echo "servers=$(sed -n "s/^servers=//p" "$f" 2>/dev/null)"; ' +
-            'echo "ns=$(awk "/^nameserver/ { print \\$2 }" /etc/resolv.conf 2>/dev/null | paste -sd, -)"; ' +
-            'if command -v warp-cli >/dev/null; then ' +
-            '  if timeout 3 warp-cli --accept-tos status 2>/dev/null | grep -q "Status update: Connected"; then echo warp=on; else echo warp=off; fi; ' +
-            'fi']
+            'echo "ns=$(awk "/^nameserver/ { print \\$2 }" /etc/resolv.conf 2>/dev/null | paste -sd, -)"']
         stdout: StdioCollector {
             onStreamFinished: {
                 const v = {};
@@ -99,7 +101,6 @@ Singleton {
                 dns.mode = v.mode || "auto";
                 dns.servers = v.servers || "";
                 dns.current = (v.ns || "").replace(/,/g, ", ");
-                dns.warp = v.warp || "";
             }
         }
     }

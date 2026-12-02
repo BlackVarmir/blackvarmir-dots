@@ -15,14 +15,15 @@ ColumnLayout {
 
     spacing: 10
 
-    Component.onCompleted: Vpn.refresh()
+    Component.onCompleted: { Vpn.refresh(); Warp.refresh(); }
 
     PageHeader {
         Layout.fillWidth: true
         title: "VPN"
         onBack: page.back()
         Text {
-            text: Vpn.activeCount > 0 ? Tr.t("vpn.activeCount", Vpn.activeCount) : ""
+            readonly property int total: Vpn.activeCount + (Warp.connected ? 1 : 0)
+            text: total > 0 ? Tr.t("vpn.activeCount", total) : ""
             color: Theme.emerald
             font.family: Theme.mono
             font.pixelSize: 11
@@ -87,6 +88,73 @@ ColumnLayout {
             id: sections
             width: parent.width
             spacing: 6
+
+            // ───────── Cloudflare One / WARP (warp-cli) ─────────
+            Rectangle {
+                visible: Warp.installed
+                Layout.fillWidth: true
+                Layout.bottomMargin: 10
+                implicitHeight: 56
+                radius: 12
+                color: Warp.connected ? Theme.accentSoft : Qt.rgba(1, 1, 1, 0.04)
+                border.width: 1
+                border.color: Warp.connected ? Theme.accentBorder : Theme.hairline
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 10
+
+                    Text {
+                        text: "\uf0c2"
+                        color: Warp.connected ? Theme.emerald : Theme.textMuted
+                        font.family: Theme.mono
+                        font.pixelSize: 15
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Text {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: Warp.title
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 14
+                            font.weight: Warp.connected ? Font.DemiBold : Font.Normal
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: Warp.busy ? Tr.t("vpn.working")
+                                : Warp.connected ? (Warp.org !== "" ? Tr.t("warp.team", Warp.org) : Tr.t("warp.connected"))
+                                : Warp.status === "Disconnected" ? Tr.t("common.off")
+                                : (Warp.status || Tr.t("common.off"))
+                            color: Theme.textMuted
+                            font.family: Theme.font
+                            font.pixelSize: 12
+                        }
+                    }
+                    VButton {
+                        enabled: !Warp.busy
+                        variant: Warp.connected ? "ghost" : "secondary"
+                        text: Warp.connected ? Tr.t("vpn.disconnect") : Tr.t("vpn.connect")
+                        onClicked: Warp.toggle()
+                    }
+                }
+            }
+
+            Text {
+                visible: Warp.error !== ""
+                Layout.fillWidth: true
+                Layout.bottomMargin: 6
+                wrapMode: Text.WordWrap
+                text: Warp.error
+                color: Theme.error
+                font.family: Theme.font
+                font.pixelSize: 12
+            }
 
             Eyebrow { text: Tr.t("vpn.tunnels") }
 

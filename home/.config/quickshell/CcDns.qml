@@ -37,23 +37,34 @@ ColumnLayout {
 
             // Cloudflare One / WARP перехоплює DNS, поки підключений
             Rectangle {
-                visible: Dns.warp === "on"
+                visible: Warp.connected
                 Layout.fillWidth: true
                 Layout.bottomMargin: 6
-                implicitHeight: warpText.implicitHeight + 24
+                implicitHeight: warpCol.implicitHeight + 24
                 radius: 12
                 color: Theme.accentSoft
                 border.width: 1
                 border.color: Theme.accentBorder
-                Text {
-                    id: warpText
+                ColumnLayout {
+                    id: warpCol
                     anchors.fill: parent
                     anchors.margins: 12
-                    wrapMode: Text.WordWrap
-                    text: Tr.t("dns.warpOn")
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: 12
+                    spacing: 10
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: Tr.t("dns.warpOn", Warp.title)
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                    }
+                    VButton {
+                        Layout.alignment: Qt.AlignRight
+                        variant: "secondary"
+                        enabled: !Warp.busy
+                        text: Warp.busy ? Tr.t("vpn.working") : Tr.t("warp.disconnect")
+                        onClicked: Warp.toggle()
+                    }
                 }
             }
 
