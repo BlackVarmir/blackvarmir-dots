@@ -15,6 +15,7 @@
 #   snapshot-daily   <on|off>   щоденний знімок (таймлайн snapper)
 #   snapshot-updates <on|off>   знімок перед кожною транзакцією pacman (snap-pac)
 #   battery-limit    <full|80|60> межа заряду батареї (blackvarmir-battery-limit)
+#   dns <auto|cloudflare|quad9|google|custom> [адреси]   DNS для всіх мереж (NetworkManager)
 #
 # Кожен аргумент перевіряється за суворим шаблоном — довільних команд скрипт не виконує.
 
@@ -25,6 +26,23 @@ die() { echo "blackvarmir-settings-helper: $*" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || die "запускай через pkexec"
 [[ -n "${PKEXEC_UID:-}" ]] || die "запускай через pkexec"
 USER_NAME="$(id -nu "$PKEXEC_UID")"
+
+# До трьох адрес IPv4 або IPv6 через кому
+valid_dns_list() {
+    local list="$1" ip n=0 IFS=,
+    [[ -n "$list" && "$list" =~ ^[0-9A-Fa-f.:,]+$ ]] || return 1
+    for ip in $list; do
+        n=$((n + 1))
+        if [[ "$ip" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]]; then
+            (( BASH_REMATCH[1] <= 255 && BASH_REMATCH[2] <= 255 && BASH_REMATCH[3] <= 255 && BASH_REMATCH[4] <= 255 )) || return 1
+        elif [[ "$ip" == *:* && "$ip" =~ ^[0-9A-Fa-f:]{2,39}$ ]]; then
+            :
+        else
+            return 1
+        fi
+    done
+    (( n >= 1 && n <= 3 ))
+}
 
 valid_locale() { [[ "$1" =~ ^[a-z]{2,3}_[A-Z]{2}\.UTF-8$ ]]; }
 
@@ -139,6 +157,31 @@ EOF
         case "${1:-}" in full|80|60) ;; *) die "очікується full, 80 або 60" ;; esac
         /usr/local/bin/blackvarmir-battery-limit set "$1"
         systemctl enable blackvarmir-battery-limit.service >/dev/null 2>&1 || true
+        ;;
+    dns)
+        # Глобальний DNS NetworkManager: перекриває сервери, які видає роутер (DHCP),
+        # для всіх підключень. «auto» прибирає файл і повертає DNS від мережі.
+        conf=/etc/NetworkManager/conf.d/90-blackvarmir-dns.conf
+        mode="${1:-}"
+        case "$mode" in
+            auto)       servers="" ;;
+            cloudflare) servers="1.1.1.1,1.0.0.1" ;;
+            quad9)      servers="9.9.9.9,149.112.112.112" ;;
+            google)     servers="8.8.8.8,8.8.4.4" ;;
+            custom)     servers="${2:-}"; valid_dns_list "$servers" || die "невірні адреси DNS" ;;
+            *) die "очікується auto, cloudflare, quad9, google або custom" ;;
+        esac
+        if [[ -z "$servers" ]]; then
+            rm -f "$conf"
+        else
+            install -Dm644 /dev/stdin "$conf" <<EOF
+# Згенеровано центром керування BlackVarmir (DNS)
+# blackvarmir-dns=$mode
+[global-dns-domain-*]
+servers=$servers
+EOF
+        fi
+        systemctl reload NetworkManager
         ;;
     *)
         die "невідома дія: $action"
