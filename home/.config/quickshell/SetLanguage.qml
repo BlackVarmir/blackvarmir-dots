@@ -149,7 +149,7 @@ SetPage {
                         VButton {
                             variant: "secondary"
                             text: Tr.t("lang.relog")
-                            onClicked: Quickshell.execDetached(["sh", "-c", "command -v hyprshutdown >/dev/null && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"])
+                            onClicked: Compositor.logout()
                         }
                     }
                 }

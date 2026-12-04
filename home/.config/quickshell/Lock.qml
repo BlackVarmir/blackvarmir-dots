@@ -54,9 +54,20 @@ Scope {
         snapTimeout.stop();
         if (locked) return;
         snapRev += 1;
+        // Пароль майже завжди латиницею: на час блокування вмикаємо першу розкладку,
+        // інакше пароль, набраний кирилицею, тричі не підходить і pam_faillock блокує
+        // обліковий запис на 10 хв. Після розблокування повертаємо ту, що була.
+        layoutBefore = Array.from(Settings.data.kbLayouts).indexOf(Layouts.current);
+        if (layoutBefore > 0) Compositor.switchLayout(0);
         locked = true;
     }
-    onLockedChanged: if (!locked) Quickshell.execDetached(["rm", "-rf", snapDir])
+    property int layoutBefore: -1
+    onLockedChanged: {
+        if (locked) return;
+        Quickshell.execDetached(["rm", "-rf", snapDir]);
+        if (layoutBefore > 0) Compositor.switchLayout(layoutBefore);
+        layoutBefore = -1;
+    }
 
     Process {
         id: snapper

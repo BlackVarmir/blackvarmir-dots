@@ -4,11 +4,14 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import Quickshell.Services.SystemTray
+import Quickshell.Widgets
 
 // Верхня панель: три скляні «острівці».
 // Ліво: логотип (відкриває Spotlight) · робочі столи · активне вікно.
-// Центр: годинник і дата. Право: оновлення · розкладка · гучність · батарея.
-// Усе оновлюється подіями (Hyprland IPC, PipeWire, UPower), без опитування.
+// Центр: годинник і дата. Право: трей · оновлення · розкладка · гучність · батарея.
+// Усе оновлюється подіями (Hyprland IPC або niri event-stream, PipeWire, UPower, StatusNotifier),
+// без опитування.
 PanelWindow {
     id: bar
 
@@ -34,6 +37,20 @@ PanelWindow {
     // Стан, що потрібен кільком острівцям
     readonly property var monitor: Hyprland.monitorFor(bar.screen)
     readonly property string kbLayout: Layouts.find(Layouts.current).short
+
+    // niri: номери столів цього монітора. Оновлюються лише коли змінився сам перелік,
+    // бо новий масив перестворює крапки і зриває анімацію ширини.
+    property var niriIds: []
+    function refreshNiriIds() {
+        const ids = Compositor.workspacesOn(bar.screen?.name ?? "").map(w => w.id);
+        if (JSON.stringify(ids) !== JSON.stringify(niriIds)) niriIds = ids;
+    }
+    Connections {
+        target: Compositor
+        enabled: Compositor.niri
+        function onWorkspacesChanged() { bar.refreshNiriIds(); }
+    }
+    Component.onCompleted: if (Compositor.niri) refreshNiriIds()
 
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSink]
@@ -91,17 +108,21 @@ PanelWindow {
             spacing: 7
 
             Repeater {
-                model: Workspaces.ids
+                model: Compositor.niri ? bar.niriIds : Workspaces.ids
 
                 Rectangle {
                     id: dot
                     required property int modelData
+                    required property int index
                     readonly property int wsId: modelData
-                    readonly property var ws: Workspaces.find(wsId)
-                    readonly property bool active: bar.monitor?.activeWorkspace?.id === wsId
-                    readonly property bool occupied: (ws?.toplevels?.values?.length ?? 0) > 0
-                    // Порожній стіл наприкінці: пунктирна крапка «новий»
-                    readonly property bool fresh: Workspaces.trailing === wsId && !active
+                    readonly property var ws: Compositor.niri ? null : Workspaces.find(wsId)
+                    readonly property var nws: Compositor.niri ? (Compositor.workspaces.find(w => w.id === wsId) ?? null) : null
+                    readonly property bool active: Compositor.niri ? (nws?.is_active ?? false) : bar.monitor?.activeWorkspace?.id === wsId
+                    readonly property bool occupied: Compositor.niri ? Compositor.windowCount(wsId) > 0 : (ws?.toplevels?.values?.length ?? 0) > 0
+                    // Порожній стіл наприкінці: пунктирна крапка «новий» (niri завжди тримає один такий)
+                    readonly property bool fresh: !active && (Compositor.niri
+                        ? index === bar.niriIds.length - 1 && !occupied
+                        : Workspaces.trailing === wsId)
 
                     anchors.verticalCenter: parent.verticalCenter
                     width: active ? 26 : (occupied ? 8 : 6)
@@ -128,7 +149,7 @@ PanelWindow {
                         anchors.margins: -4
                         cursorShape: Qt.PointingHandCursor
                         // activate() сам підбирає синтаксис (Lua чи старий hyprlang)
-                        onClicked: Workspaces.go(dot.wsId)
+                        onClicked: Compositor.niri ? (dot.nws && Compositor.focusWorkspace(dot.nws)) : Workspaces.go(dot.wsId)
                     }
                 }
             }
@@ -147,7 +168,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, 360)
             elide: Text.ElideRight
-            text: Hyprland.activeToplevel?.title ?? ""
+            text: Compositor.niri ? (Compositor.focusedWindow?.title ?? "") : (Hyprland.activeToplevel?.title ?? "")
             color: Theme.textMuted
             font.family: Theme.font
             font.pixelSize: 13
@@ -240,8 +261,61 @@ PanelWindow {
         }
     }
 
+    // ───────────── Трей (StatusNotifierItem: Telegram, Steam, Discord…) ─────────────
+    // Лівий клік — головна дія програми (або меню, якщо програма має лише меню),
+    // правий — меню, середній — друга дія, колесо — прокрутка (гучність у плеєрах тощо).
+    Island {
+        visible: SystemTray.items.values.length > 0
+        anchors.right: rightIsland.left
+        anchors.rightMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
+        padding: 10
+        spacing: 10
+
+        Repeater {
+            model: SystemTray.items
+
+            Item {
+                id: trayItem
+                required property var modelData
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18
+                height: 18
+
+                IconImage {
+                    anchors.fill: parent
+                    source: trayItem.modelData.icon
+                    opacity: trayArea.containsMouse ? 1 : 0.85
+                }
+
+                MouseArea {
+                    id: trayArea
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                    onClicked: mouse => {
+                        const it = trayItem.modelData;
+                        const menu = mouse.button === Qt.RightButton || (mouse.button === Qt.LeftButton && it.onlyMenu);
+                        if (menu && it.hasMenu) {
+                            const p = trayItem.mapToItem(null, 0, trayItem.height + 10);
+                            it.display(bar, p.x, p.y);
+                        } else if (mouse.button === Qt.MiddleButton) {
+                            it.secondaryActivate();
+                        } else {
+                            it.activate();
+                        }
+                    }
+                    onWheel: wheel => trayItem.modelData.scroll(wheel.angleDelta.y / 120, false)
+                }
+            }
+        }
+    }
+
     // ───────────── Право (клік відкриває центр керування) ─────────────
     Island {
+        id: rightIsland
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         padding: 12

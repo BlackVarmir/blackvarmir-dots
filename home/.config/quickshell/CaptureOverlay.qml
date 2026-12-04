@@ -12,7 +12,7 @@ PanelWindow {
     required property var modelData
     screen: modelData
 
-    readonly property bool focusedScreen: Hyprland.focusedMonitor?.name === screen?.name
+    readonly property bool focusedScreen: Compositor.focusedOutput === screen?.name
     readonly property var monitor: Hyprland.monitorFor(screen)
 
     visible: Panels.captureOpen

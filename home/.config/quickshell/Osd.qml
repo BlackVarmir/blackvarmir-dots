@@ -125,7 +125,7 @@ Scope {
         id: win
 
         // Лише на моніторі з фокусом
-        screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+        screen: Quickshell.screens.find(s => s.name === Compositor.focusedOutput) ?? Quickshell.screens[0]
         visible: osd.shown || pill.opacity > 0
         anchors.bottom: true
         margins.bottom: 96

@@ -11,7 +11,7 @@ PanelWindow {
 
     visible: Panels.overviewOpen
     screen: {
-        const name = Hyprland.focusedMonitor?.name ?? "";
+        const name = Compositor.focusedOutput ?? "";
         const list = Quickshell.screens;
         for (let i = 0; i < list.length; i++)
             if (list[i].name === name) return list[i];
