@@ -361,4 +361,12 @@ Item {
             }
         }
     }
+
+    // Непомітний піксель для пульсу перемальовування (див. wakeRev у Lock.qml)
+    Rectangle {
+        width: 1
+        height: 1
+        color: surface.lock.wakeRev % 2 ? Theme.canvas : "black"
+        opacity: 0.02
+    }
 }
