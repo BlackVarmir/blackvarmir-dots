@@ -18,6 +18,20 @@ Scope {
     property bool capsLock: false
     signal failed()
 
+    // Пульс перемальовування. Після довгого dpms off (екран гасне під блокуванням)
+    // Hyprland робить повний modeset, і поверхня блокування може лишитися без кадру:
+    // замість годинника і поля пароля видно тло, доки щось не змусить Qt намалювати
+    // новий кадр (раніше рятувало лише Ctrl+Alt+F2 → F1). Поки заблоковано, раз на
+    // секунду змінюємо непомітний піксель у LockSurface, тож новий кадр приходить
+    // одразу після пробудження. hypridle може смикнути його й сам: qs ipc call lock wake
+    property int wakeRev: 0
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.locked
+        onTriggered: root.wakeRev += 1
+    }
+
     // Перед блокуванням знімаємо кожен монітор (grim) — екран блокування показує
     // цей знімок сильно розмитим. Файли в $XDG_RUNTIME_DIR (tmpfs, доступ лише власнику),
     // після розблокування видаляються. Якщо знімок не встиг за 1,5 с — блокуємо без нього.
@@ -64,6 +78,7 @@ Scope {
         target: "lock"
         function lock(): void { root.lock(); }
         function isLocked(): bool { return root.locked; }
+        function wake(): void { root.wakeRev += 1; }
     }
 
     PamContext {
