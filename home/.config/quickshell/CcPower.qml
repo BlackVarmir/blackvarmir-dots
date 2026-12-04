@@ -155,7 +155,7 @@ ColumnLayout {
                     const id = action.modelData.id;
                     if (id === "lock") { Panels.closeAll(); Quickshell.execDetached(["loginctl", "lock-session"]); }
                     else if (id === "sleep") { Panels.closeAll(); Quickshell.execDetached(["systemctl", "suspend"]); }
-                    else if (id === "logout") Quickshell.execDetached(["sh", "-c", "command -v hyprshutdown >/dev/null && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"]);
+                    else if (id === "logout") Compositor.logout();
                     else page.start(id);
                 }
             }

@@ -228,7 +228,7 @@ PanelWindow {
     function runSystem(id) {
         if (id === "poweroff" || id === "reboot") { Panels.openPower(id); return true; }
         if (id === "suspend") Quickshell.execDetached(["systemctl", "suspend"]);
-        else if (id === "logout") Quickshell.execDetached(["sh", "-c", "command -v hyprshutdown >/dev/null && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"]);
+        else if (id === "logout") Compositor.logout();
         else if (id === "lock") Quickshell.execDetached(["loginctl", "lock-session"]);
         else if (id === "wifi") Networking.wifiEnabled = !Networking.wifiEnabled;
         else if (id === "bluetooth") { if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; }

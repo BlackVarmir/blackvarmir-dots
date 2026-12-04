@@ -10,7 +10,11 @@ ShellRoot {
     // Singleton у Quickshell створюється, лише коли на нього вперше посилаються. DotsUpdate
     // раніше згадувався тільки в Налаштуваннях → Система, тож його таймери (перевірка через
     // 2 хв після старту і раз на 3 год) і автооновлення не працювали, поки туди не зайдеш.
-    Component.onCompleted: DotsUpdate.check()
+    // Compositor під niri тримає потік подій (столи, вікна, розкладки) — теж будимо одразу.
+    Component.onCompleted: {
+        DotsUpdate.check();
+        if (Compositor.niri) Compositor.workspaces;
+    }
 
     // Панель на кожному моніторі
     Variants {

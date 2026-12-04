@@ -6,7 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 
 // Розкладки клавіатури: код xkb, назва для людей, коротка позначка і назва,
-// яку Hyprland надсилає в події activelayout.
+// яку Hyprland надсилає в події activelayout (niri — у KeyboardLayoutsChanged, див. Compositor.qml).
 Singleton {
     id: root
 
@@ -42,7 +42,7 @@ Singleton {
         quietUntil = Date.now() + 600;
         switchedAt = 0;
         reverted();
-        Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", String(idx)]);
+        Compositor.switchLayout(idx);
     }
 
     function find(code) {
@@ -105,7 +105,26 @@ Singleton {
         onTriggered: probe.running = true
     }
 
-    Component.onCompleted: { settle.silent = true; settle.restart(); }
+    Component.onCompleted: {
+        if (Compositor.niri) return;
+        settle.silent = true;
+        settle.restart();
+    }
+
+    // niri: розкладку надсилає сам композитор (KeyboardLayoutsChanged / KeyboardLayoutSwitched)
+    property bool niriSeen: false
+    function fromNiri() {
+        const name = Compositor.kbNames[Compositor.kbIdx];
+        if (!name) return;
+        apply(fromXkb(name), !niriSeen);
+        niriSeen = true;
+    }
+    Connections {
+        target: Compositor
+        enabled: Compositor.niri
+        function onKbIdxChanged() { root.fromNiri(); }
+        function onKbNamesChanged() { root.fromNiri(); }
+    }
 
     Connections {
         target: Hyprland

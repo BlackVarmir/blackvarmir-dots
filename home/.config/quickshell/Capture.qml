@@ -80,7 +80,7 @@ Singleton {
     function screenNow(keepPanels) {
         if (recording) { stop(); return; }
         if (!keepPanels) Panels.closeAll();
-        const out = Hyprland.focusedMonitor?.name ?? "";
+        const out = Compositor.focusedOutput ?? "";
         pending = out ? { output: out } : {};
         action = "shot";
         settle.start();

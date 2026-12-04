@@ -333,7 +333,7 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"])
+                    onClicked: Compositor.switchLayout("next")
                 }
                 Text {
                     id: kb

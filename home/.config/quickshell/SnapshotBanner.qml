@@ -10,7 +10,7 @@ PanelWindow {
 
     property bool dismissed: false
 
-    screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+    screen: Quickshell.screens.find(s => s.name === Compositor.focusedOutput) ?? Quickshell.screens[0]
     visible: Snapshots.bootedFrom > 0 && !dismissed
     anchors.top: true
     margins.top: Theme.barMargin + Theme.barHeight + 10

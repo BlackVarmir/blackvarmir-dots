@@ -21,7 +21,7 @@ Scope {
 
     // Зворотний відлік
     PanelWindow {
-        screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+        screen: Quickshell.screens.find(s => s.name === Compositor.focusedOutput) ?? Quickshell.screens[0]
         visible: Capture.countdown > 0
         implicitWidth: 120
         implicitHeight: 120
@@ -48,7 +48,7 @@ Scope {
     }
 
     PanelWindow {
-        screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+        screen: Quickshell.screens.find(s => s.name === Compositor.focusedOutput) ?? Quickshell.screens[0]
         visible: toast.shown || card.opacity > 0
         anchors { right: true; bottom: true }
         margins { right: 20; bottom: 20 }

@@ -143,7 +143,7 @@ Scope {
     PanelWindow {
         id: win
 
-        screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+        screen: Quickshell.screens.find(s => s.name === Compositor.focusedOutput) ?? Quickshell.screens[0]
         visible: root.shown
         implicitWidth: Math.min(card.implicitWidth, (screen?.width ?? 1920) - 120)
         implicitHeight: card.implicitHeight
