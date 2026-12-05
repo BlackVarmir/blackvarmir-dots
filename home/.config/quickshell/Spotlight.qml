@@ -32,6 +32,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
 
     WlrLayershell.namespace: "varmir-spotlight"
+    // niri: розмиття лише під карткою, без прозорих ділянок навколо (у Hyprland це робить
+    // layer_rule «varmir-glass» з ignore_alpha)
+    BackgroundEffect.blurRegion: Compositor.niri ? glassShape : null
+    Region { id: glassShape; item: card; radius: Theme.radiusOverlay }
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 

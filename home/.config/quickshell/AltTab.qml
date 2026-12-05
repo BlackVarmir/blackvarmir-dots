@@ -151,6 +151,8 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "varmir-alttab"
+        BackgroundEffect.blurRegion: Compositor.niri ? glassShape : null
+        Region { id: glassShape; item: card; radius: 22 }
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
         Rectangle {

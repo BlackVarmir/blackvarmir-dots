@@ -137,6 +137,8 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "varmir-osd"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        BackgroundEffect.blurRegion: Compositor.niri ? glassShape : null
+        Region { id: glassShape; item: pill; radius: 26 }
 
         Rectangle {
             id: pill

@@ -30,7 +30,10 @@ Scope {
         mask: Region {}
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "varmir-osd"
+        BackgroundEffect.blurRegion: Compositor.niri ? countShape : null
+        Region { id: countShape; item: countCircle; radius: 60 }
         Rectangle {
+            id: countCircle
             anchors.fill: parent
             radius: 60
             color: Theme.glassStrong
@@ -58,6 +61,8 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "varmir-capture-toast"
+        BackgroundEffect.blurRegion: Compositor.niri ? glassShape : null
+        Region { id: glassShape; item: card; radius: 16 }
 
         Rectangle {
             id: card

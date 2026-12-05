@@ -19,6 +19,10 @@ PanelWindow {
     color: Qt.rgba(0, 0, 0, 0.35)
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "varmir-keybinds"
+    // niri: розмиття лише під карткою, без прозорих ділянок навколо (у Hyprland це робить
+    // layer_rule «varmir-glass» з ignore_alpha)
+    BackgroundEffect.blurRegion: Compositor.niri ? glassShape : null
+    Region { id: glassShape; item: card; radius: Theme.radiusOverlay }
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     readonly property var groupOrder: ["shell", "win", "ws", "apps", "sys"]
@@ -84,6 +88,7 @@ PanelWindow {
     }
 
     Rectangle {
+        id: card
         anchors.centerIn: parent
         width: Math.min(1040, kb.width - 80)
         height: Math.min(grid.implicitHeight + 72, kb.height - 80)
