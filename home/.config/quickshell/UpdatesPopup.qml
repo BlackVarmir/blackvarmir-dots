@@ -15,6 +15,10 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "varmir-updates"
+    // niri: розмиття лише під карткою, без прозорих ділянок навколо (у Hyprland це робить
+    // layer_rule «varmir-glass» з ignore_alpha)
+    BackgroundEffect.blurRegion: Compositor.niri ? glassShape : null
+    Region { id: glassShape; item: card; radius: Theme.radiusOverlay }
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     property bool showAll: false
@@ -52,6 +56,7 @@ PanelWindow {
     }
 
     Rectangle {
+        id: card
         anchors.right: parent.right
         anchors.rightMargin: Theme.edge
         y: Theme.barMargin + Theme.barHeight + 8

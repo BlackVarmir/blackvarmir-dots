@@ -28,6 +28,17 @@ PanelWindow {
     WlrLayershell.namespace: "varmir-notifications"
     WlrLayershell.layer: WlrLayer.Overlay
 
+    // niri: розмиття лише під картками, без проміжків між ними (у Hyprland це робить
+    // layer_rule «varmir-glass» з ignore_alpha)
+    property var cards: []
+    BackgroundEffect.blurRegion: Compositor.niri ? glassShape : null
+    Region { id: glassShape; regions: shapes.instances }
+    Variants {
+        id: shapes
+        model: root.cards
+        Region { required property var modelData; item: modelData; radius: Theme.radiusTile }
+    }
+
     Column {
         id: stack
         width: parent.width
@@ -35,6 +46,8 @@ PanelWindow {
 
         Repeater {
             model: root.popups
+            onItemAdded: (i, item) => root.cards = root.cards.concat([item])
+            onItemRemoved: (i, item) => root.cards = root.cards.filter(c => c !== item)
 
             NotificationCard {
                 id: card

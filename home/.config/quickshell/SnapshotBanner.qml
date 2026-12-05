@@ -20,6 +20,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "varmir-snapshot-banner"
+    // niri: розмиття лише під карткою, без прозорих ділянок навколо (у Hyprland це робить
+    // layer_rule «varmir-glass» з ignore_alpha)
+    BackgroundEffect.blurRegion: Compositor.niri ? glassShape : null
+    Region { id: glassShape; item: card; radius: 16 }
 
     Rectangle {
         id: card

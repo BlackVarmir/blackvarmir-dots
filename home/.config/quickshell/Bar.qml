@@ -32,6 +32,17 @@ PanelWindow {
     color: "transparent"
 
     WlrLayershell.namespace: "varmir-bar"
+    // niri: розмиття лише під карткою, без прозорих ділянок навколо (у Hyprland це робить
+    // layer_rule «varmir-glass» з ignore_alpha)
+    BackgroundEffect.blurRegion: Compositor.niri ? glassShape : null
+    Region {
+        id: glassShape
+        Region { item: leftIsland; radius: Theme.radiusIsland }
+        Region { item: recIsland.visible ? recIsland : null; radius: Theme.radiusIsland }
+        Region { item: clockIsland; radius: Theme.radiusIsland }
+        Region { item: trayIsland.visible ? trayIsland : null; radius: Theme.radiusIsland }
+        Region { item: rightIsland; radius: Theme.radiusIsland }
+    }
     WlrLayershell.layer: WlrLayer.Top
 
     // Стан, що потрібен кільком острівцям
@@ -58,6 +69,7 @@ PanelWindow {
 
     // ───────────── Ліво ─────────────
     Island {
+        id: leftIsland
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         padding: 8
@@ -178,6 +190,7 @@ PanelWindow {
     // ───────────── Центр (клік відкриває календар і погоду) ─────────────
     // Під час запису екрана ліворуч від годинника — острівець з часом запису
     Island {
+        id: recIsland
         visible: Capture.recording
         anchors.right: clockIsland.left
         anchors.rightMargin: 8
@@ -265,6 +278,7 @@ PanelWindow {
     // Лівий клік — головна дія програми (або меню, якщо програма має лише меню),
     // правий — меню, середній — друга дія, колесо — прокрутка (гучність у плеєрах тощо).
     Island {
+        id: trayIsland
         visible: SystemTray.items.values.length > 0
         anchors.right: rightIsland.left
         anchors.rightMargin: 8
