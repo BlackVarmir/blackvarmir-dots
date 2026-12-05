@@ -34,11 +34,11 @@ else
     fi
 fi
 
-# -E NAME без значення бере змінну з поточного оточення (Hyprland)
+# -E NAME без значення бере змінну з поточного оточення (Hyprland або niri; якої немає — порожня)
 if [ "$bin" = hypridle ]; then
     exec systemd-run --user --quiet --collect --unit="$unit" \
         -p Restart=always -p RestartSec=2 -p PartOf=graphical-session.target \
-        -E WAYLAND_DISPLAY -E HYPRLAND_INSTANCE_SIGNATURE -E XDG_RUNTIME_DIR -E PATH \
+        -E WAYLAND_DISPLAY -E HYPRLAND_INSTANCE_SIGNATURE -E NIRI_SOCKET -E XDG_RUNTIME_DIR -E PATH \
         hypridle "$@"
 else
     exec systemd-run --user --quiet --collect --unit="$unit" \
