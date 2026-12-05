@@ -58,8 +58,9 @@ PanelWindow {
 
                 // Картка ховається, але сповіщення лишається в історії
                 Timer {
-                    running: !card.critical
-                    interval: card.notification.expireTimeout > 0 ? card.notification.expireTimeout : 5000
+                    readonly property int timeout: NotifStore.popupTimeout(card.notification)
+                    running: timeout > 0
+                    interval: timeout
                     onTriggered: NotifStore.hidePopup(card.notification.id)
                 }
             }

@@ -41,12 +41,24 @@ Singleton {
 
     onDndChanged: if (!dnd) hiddenCount = 0
 
-    // Активне вікно на весь екран (відео, гра, презентація): картки не спливають, крім критичних,
+    // Важливе: термінове від самої програми або від застосунку, позначеного в «Налаштуваннях»
+    function isImportant(n) {
+        return n.urgency === NotificationUrgency.Critical || Settings.data.notifImportantApps.indexOf(n.appName) !== -1;
+    }
+    // Скільки мс висить картка; 0 — доки не закрити
+    function popupTimeout(n) {
+        if (isImportant(n)) return Settings.data.notifImportantTime * 1000;
+        return n.expireTimeout > 0 ? n.expireTimeout : Settings.data.notifTime * 1000;
+    }
+
+    // Активне вікно на весь екран (відео, гра, презентація): картки не спливають, крім важливих,
     // а ті, що вже на екрані, ховаються. Усе лишається в історії центру керування.
+    // Вимикається в «Налаштуваннях» (notifOverFullscreen).
     readonly property bool fullscreen: ToplevelManager.activeToplevel?.fullscreen ?? false
-    onFullscreenChanged: {
-        if (fullscreen)
-            popupIds = popupIds.filter(id => list.find(n => n.id === id)?.urgency === NotificationUrgency.Critical);
+    readonly property bool quietFullscreen: fullscreen && !Settings.data.notifOverFullscreen
+    onQuietFullscreenChanged: {
+        if (quietFullscreen)
+            popupIds = popupIds.filter(id => { const n = list.find(x => x.id === id); return n ? isImportant(n) : false; });
     }
 
     NotificationServer {
@@ -59,10 +71,14 @@ Singleton {
 
         onNotification: n => {
             n.tracked = true;
-            const critical = n.urgency === NotificationUrgency.Critical;
-            if (store.dnd && !critical) {
+            // Запам'ятати застосунок, щоб його можна було позначити важливим у «Налаштуваннях»
+            const app = n.appName;
+            if (app && Settings.data.notifApps.indexOf(app) === -1)
+                Settings.set("notifApps", Settings.data.notifApps.concat([app]).slice(-40));
+            const important = store.isImportant(n);
+            if (store.dnd && !important) {
                 store.hiddenCount += 1;
-            } else if (store.fullscreen && !critical) {
+            } else if (store.quietFullscreen && !important) {
                 // лише в історію
             } else {
                 store.popupIds = store.popupIds.concat([n.id]).slice(-store.maxPopups);

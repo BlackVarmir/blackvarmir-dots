@@ -26,6 +26,7 @@ LazyLoader {
         Component { id: cAppearance; SetAppearance {} }
         Component { id: cSound; SetSound {} }
         Component { id: cPower; SetPower {} }
+        Component { id: cNotifications; SetNotifications {} }
         Component { id: cUser; SetUser {} }
         Component { id: cSnapshots; SetSnapshots {} }
         Component { id: cAbout; SetAbout {} }
@@ -37,6 +38,7 @@ LazyLoader {
             { id: "appearance", glyph: "", label: Tr.t("set.appearance") },
             { id: "sound", glyph: "", label: Tr.t("set.sound") },
             { id: "power", glyph: "", label: Tr.t("set.power") },
+            { id: "notifications", glyph: "\uf0f3", label: Tr.t("set.notifications") },
             { id: "snapshots", glyph: "\uf1da", label: Tr.t("set.snapshots") },
             { id: "user", glyph: "", label: Tr.t("set.user") },
             { id: "about", glyph: "", label: Tr.t("set.about") }
@@ -201,6 +203,7 @@ LazyLoader {
                         case "appearance": return cAppearance;
                         case "sound": return cSound;
                         case "power": return cPower;
+                        case "notifications": return cNotifications;
                         case "user": return cUser;
                         case "snapshots": return cSnapshots;
                         case "about": return cAbout;
