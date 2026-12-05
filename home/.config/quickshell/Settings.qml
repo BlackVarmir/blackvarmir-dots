@@ -244,6 +244,14 @@ Singleton {
             property string nightTo: "7:00"
             property int nightTemp: 4000
 
+            // Сповіщення: скільки секунд висять картки (важливі: 0 — доки не закрити),
+            // чи спливати поверх вікон на весь екран, важливі застосунки і ті, що вже надсилали сповіщення
+            property int notifTime: 5
+            property int notifImportantTime: 60
+            property bool notifOverFullscreen: false
+            property list<string> notifImportantApps: []
+            property list<string> notifApps: []
+
             // Вигляд
             property string wallpaper: ""
             property string blur: "light"   // off | light | strong
