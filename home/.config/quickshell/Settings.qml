@@ -116,6 +116,11 @@ Singleton {
     }
 
     // ───────────── Бездіяльність (hypridle) ─────────────
+    // Команди вимкнення й увімкнення екрана працюють в обох сеансах: niri msg без NIRI_SOCKET
+    // (тобто в Hyprland) завершується з помилкою, і тоді спрацьовує hyprctl
+    readonly property string dpmsOn: "niri msg action power-on-monitors 2>/dev/null || hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\" })'"
+    readonly property string dpmsOff: "niri msg action power-off-monitors 2>/dev/null || hyprctl dispatch 'hl.dsp.dpms({ action = \"disable\" })'"
+
     function hypridleConf() {
         const d = adapter;
         const out = [
@@ -124,7 +129,7 @@ Singleton {
             "    lock_cmd = qs ipc call lock lock || pidof hyprlock || hyprlock",
             "    inhibit_sleep = 3",
             "    before_sleep_cmd = loginctl lock-session",
-            "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\" })'",
+            "    after_sleep_cmd = " + dpmsOn,
             "}"
         ];
         if (d.dimAfter > 0)
@@ -132,8 +137,8 @@ Singleton {
         if (d.lockAfter > 0) {
             out.push("", "listener {", `    timeout = ${d.lockAfter}`, "    on-timeout = loginctl lock-session", "}");
             out.push("", "listener {", `    timeout = ${d.lockAfter + 30}`,
-                "    on-timeout = hyprctl dispatch 'hl.dsp.dpms({ action = \"disable\" })'",
-                "    on-resume = hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\" })'", "}");
+                "    on-timeout = " + dpmsOff,
+                "    on-resume = " + dpmsOn, "}");
         }
         if (d.sleepAfter > 0)
             out.push("", "listener {", `    timeout = ${d.sleepAfter}`, "    on-timeout = systemctl suspend", "}");
