@@ -29,8 +29,24 @@ Scope {
         interval: 1000
         repeat: true
         running: root.locked
-        onTriggered: root.wakeRev += 1
+        onTriggered: {
+            root.wakeRev += 1;
+            // Композитор може зняти блокування сам (niri — якщо воно прийшло, коли сеанс
+            // уже засинав). Тоді екран відкритий, а locked лишався true, і всі наступні
+            // блокування (hypridle, Super+L) мовчки нічого не робили. Синхронізуємо стан
+            // і одразу блокуємо знову, не більше трьох спроб поспіль.
+            if (!sessionLock.locked) root.dropped();
+        }
     }
+    property int relockTries: 0
+    function dropped() {
+        console.warn("Lock: композитор зняв блокування, спроба " + (relockTries + 1));
+        locked = false;
+        if (relockTries >= 3) return;
+        relockTries += 1;
+        relockTimer.restart();
+    }
+    Timer { id: relockTimer; interval: 500; onTriggered: root.lock() }
 
     // Перед блокуванням знімаємо кожен монітор (grim) — екран блокування показує
     // цей знімок сильно розмитим. Файли в $XDG_RUNTIME_DIR (tmpfs, доступ лише власнику),
@@ -87,7 +103,7 @@ Scope {
 
     IpcHandler {
         target: "lock"
-        function lock(): void { root.lock(); }
+        function lock(): void { root.relockTries = 0; root.lock(); }
         function isLocked(): bool { return root.locked; }
         function wake(): void { root.wakeRev += 1; }
     }
@@ -99,6 +115,7 @@ Scope {
             root.checking = false;
             if (result === PamResult.Success) {
                 root.locked = false;
+                root.relockTries = 0;
                 root.failures = 0;
                 root.password = "";
                 return;
@@ -136,6 +153,7 @@ Scope {
     function checkCaps() { if (!capsProbe.running) capsProbe.running = true; }
 
     WlSessionLock {
+        id: sessionLock
         locked: root.locked
 
         WlSessionLockSurface {
