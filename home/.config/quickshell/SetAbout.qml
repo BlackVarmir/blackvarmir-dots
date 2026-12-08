@@ -21,7 +21,7 @@ SetPage {
         ["about.gpu", info.gpu],
         ["about.disk", info.disk],
         ["about.kernel", info.kernel],
-        ["about.hyprland", info.hyprland],
+        [Compositor.niri ? "about.niri" : "about.hyprland", info.compositor],
         ["about.quickshell", info.quickshell],
         ["about.uptime", Sys.uptimeText]
     ]
@@ -53,6 +53,16 @@ SetPage {
         return Tr.t("dots.hint");
     }
 
+    // «Intel Corporation CoffeeLake-H GT2 [UHD Graphics 630]» → «Intel UHD Graphics 630»,
+    // «NVIDIA Corporation GP107GLM [Quadro P1000 Mobile] (rev a1)» → «NVIDIA Quadro P1000 Mobile»
+    function gpuName(s) {
+        s = s.replace(/\s*\(rev [^)]*\)$/, "");
+        const vendor = /^Advanced Micro Devices/.test(s) ? "AMD" : s.split(" ")[0];
+        const br = s.match(/\[[^\]]+\]/g);
+        const name = br ? br[br.length - 1].slice(1, -1) : s;
+        return name.startsWith(vendor) ? name : vendor + " " + name;
+    }
+
     Component.onCompleted: { probe.running = true; Updates.check(); DotsUpdate.check(); }
 
     Process {
@@ -62,10 +72,10 @@ SetPage {
             "echo \"$(cat /sys/class/dmi/id/product_name 2>/dev/null)\"; " +
             "echo \"$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | sed 's/^ *//') · $(nproc)\"; " +
             "echo \"$(free -h --si | awk '/^Mem:/{print $2}')\"; " +
-            "echo \"$(lspci 2>/dev/null | grep -Ei 'vga|3d|display' | sed 's/^[^:]*: [^:]*: //' | paste -sd '|')\"; " +
+            "echo \"$(lspci 2>/dev/null | grep -Ei 'vga|3d|display' | sed -E 's/^[0-9a-f:.]+ [^:]+: //' | paste -sd '|')\"; " +
             "echo \"$(df -h --output=used,size / | tail -1 | awk '{print $1\" / \"$2}')\"; " +
             "echo \"$(uname -r)\"; " +
-            "echo \"$(hyprctl version 2>/dev/null | head -1 | awk '{print $2}')\"; " +
+            "if [ -n \"$NIRI_SOCKET\" ]; then niri --version 2>/dev/null | awk '{print $2}'; else hyprctl version 2>/dev/null | head -1 | awk '{print $2}'; fi; " +
             "echo \"$(qs --version 2>/dev/null | head -1 | awk '{print $2}')\""]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -74,10 +84,10 @@ SetPage {
                     device: [l[0], l[1]].filter(s => s).join(" · "),
                     cpu: l[2],
                     memory: l[3],
-                    gpu: (l[4] || "").split("|").join("\n"),
+                    gpu: (l[4] || "").split("|").filter(s => s).map(page.gpuName).join("\n"),
                     disk: l[5],
                     kernel: l[6],
-                    hyprland: l[7],
+                    compositor: l[7],
                     quickshell: l[8]
                 };
             }
@@ -122,7 +132,7 @@ SetPage {
                 font.weight: Font.DemiBold
             }
             Text {
-                text: "Arch Linux · Hyprland · Quickshell"
+                text: "Arch Linux · " + (Compositor.niri ? "niri" : "Hyprland") + " · Quickshell"
                 color: Theme.textMuted
                 font.family: Theme.font
                 font.pixelSize: 13
