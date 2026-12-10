@@ -313,8 +313,7 @@ PanelWindow {
                         const it = trayItem.modelData;
                         const menu = mouse.button === Qt.RightButton || (mouse.button === Qt.LeftButton && it.onlyMenu);
                         if (menu && it.hasMenu) {
-                            const p = trayItem.mapToItem(null, 0, trayItem.height + 10);
-                            it.display(bar, p.x, p.y);
+                            trayMenu.toggle(it, trayItem);
                         } else if (mouse.button === Qt.MiddleButton) {
                             it.secondaryActivate();
                         } else {
@@ -323,9 +322,15 @@ PanelWindow {
                     }
                     onWheel: wheel => trayItem.modelData.scroll(wheel.angleDelta.y / 120, false)
                 }
+
+                // Програма прибрала значок: її меню більше не потрібне
+                Component.onDestruction: if (trayMenu.anchorItem === trayItem) trayMenu.close()
             }
         }
     }
+
+    // Меню значків трею (своє, а не системне меню Qt, див. TrayMenu.qml)
+    TrayMenu { id: trayMenu }
 
     // ───────────── Право (клік відкриває центр керування) ─────────────
     Island {
