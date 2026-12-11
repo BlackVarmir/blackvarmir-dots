@@ -45,7 +45,7 @@ cd ~/blackvarmir-dots && ./install.sh      # прапорці: --cachyos, --skip
 
 Скрипт можна запускати повторно: старі конфіги йдуть у `~/.config/blackvarmir-backup-<дата>`, нові підключаються симлінками на репозиторій. `BV_CHROOT=1` означає запуск установником усередині `arch-chroot`.
 
-Quickshell сам перезавантажує QML при зміні файлів, окремий перезапуск не потрібен. Зміни Hyprland підхоплює `hyprctl reload`.
+Quickshell сам перезавантажує QML при зміні файлів, окремий перезапуск не потрібен. Зміни Hyprland підхоплює `hyprctl reload`. Якщо гаряче перезавантаження не вдалося (буває після `git switch`/`pull` з новими .qml-файлами), `hypr/scripts/bv-qs-watch` перезапускає оболонку повністю (журнал: `journalctl --user -t bv-qs-watch`).
 
 ## Автооновлення і DotsUpdate
 

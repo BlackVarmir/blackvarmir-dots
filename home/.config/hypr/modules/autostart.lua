@@ -9,6 +9,9 @@ local cfg = "$HOME/.config/blackvarmir"
 hl.on("hyprland.start", function()
     -- Оболонка: панель, Spotlight, огляд, центр керування, налаштування, сповіщення
     hl.exec_cmd("qs")
+    -- Сторож: якщо гаряче перезавантаження оболонки не вдалося (буває після git pull),
+    -- перезапускає її повністю. Журнал: journalctl --user -t bv-qs-watch
+    hl.exec_cmd("$HOME/.config/hypr/scripts/bv-qs-watch")
 
     -- Шпалери з плавним переходом (вибрані в налаштуваннях або Varmir Aura)
     hl.exec_cmd("awww-daemon")
