@@ -392,6 +392,15 @@ if command -v xdg-mime >/dev/null && [[ -f /usr/share/applications/org.gnome.Tex
     fi
 fi
 
+# Переглядач фото (Loupe). Так само не перезаписуємо вибір, якщо для JPEG уже щось призначено.
+if command -v xdg-mime >/dev/null && [[ -f /usr/share/applications/org.gnome.Loupe.desktop ]]; then
+    if [[ -z "$(xdg-mime query default image/jpeg 2>/dev/null)" ]]; then
+        xdg-mime default org.gnome.Loupe.desktop image/jpeg image/png image/webp image/gif \
+            image/bmp image/tiff image/avif image/heif image/svg+xml image/x-icon
+        info "→ переглядач фото за замовчуванням: Loupe"
+    fi
+fi
+
 # ── 7. fish як оболонка за замовчуванням ─────────────────────────
 if [[ "$(getent passwd "$USER" | cut -d: -f7)" != "/usr/bin/fish" ]]; then
     step "fish як оболонка за замовчуванням"

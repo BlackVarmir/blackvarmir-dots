@@ -75,6 +75,7 @@ brightnessctl
 playerctl
 nautilus
 gnome-text-editor
+loupe               # переглядач фото
 pavucontrol
 zenity
 pacman-contrib
