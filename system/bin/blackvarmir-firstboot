@@ -24,8 +24,9 @@ if [[ "$(findmnt -no FSTYPE /)" == "btrfs" ]]; then
     snapper -c root set-config "ALLOW_USERS=${USER_NAME}" SYNC_ACL=yes TIMELINE_CREATE=no \
         NUMBER_LIMIT=10 NUMBER_LIMIT_IMPORTANT=10
     chmod 750 /.snapshots
-    btrfs qgroup show / >/dev/null 2>&1 || btrfs quota enable /
-    snapper -c root setup-quota >/dev/null 2>&1 || true
+    # Без квот btrfs: їхній перерахунок після кожного знімка гальмує диск (див. install.sh)
+    snapper -c root set-config QGROUP=
+    ! btrfs qgroup show / >/dev/null 2>&1 || btrfs quota disable /
     snapper -c root create --type single --cleanup-algorithm number --print-number \
         --description "Чиста установка" --userdata "important=yes"
 fi
