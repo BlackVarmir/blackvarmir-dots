@@ -251,12 +251,14 @@ else
         sudo snapper -c root set-config "ALLOW_USERS=$USER" SYNC_ACL=yes TIMELINE_CREATE=no \
             NUMBER_LIMIT=10 NUMBER_LIMIT_IMPORTANT=10
         sudo chmod 750 /.snapshots
-        # Квоти btrfs: «Налаштування → Знімки» показує, скільки займають знімки, а snapper
-        # прибирає старі ще й з огляду на місце
-        if ! sudo btrfs qgroup show / >/dev/null 2>&1; then
-            sudo btrfs quota enable /
+        # Квоти btrfs не вмикаємо: після кожного знімка (оновлення, щогодинні) ядро
+        # перераховує їх (qgroup rescan), і на ці десятки секунд диск «підвисає» для всіх
+        # програм. Старі знімки snapper прибирає за кількістю (NUMBER_LIMIT), а «Налаштування →
+        # Знімки» без квот показує вільне місце. Квоти, увімкнені попередніми версіями, вимикаємо.
+        sudo snapper -c root set-config QGROUP=
+        if sudo btrfs qgroup show / >/dev/null 2>&1; then
+            sudo btrfs quota disable /
         fi
-        sudo snapper -c root setup-quota >/dev/null 2>&1 || true
     fi
     # Опис знімків: що саме оновлюється (кількість, пакети з версіями)
     sudo install -Dm644 -t /etc/pacman.d/hooks "$REPO_DIR"/system/pacman/06-blackvarmir-snapshot-*.hook
