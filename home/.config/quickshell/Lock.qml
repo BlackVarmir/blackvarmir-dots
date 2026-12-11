@@ -31,14 +31,28 @@ Scope {
         running: root.locked
         onTriggered: {
             root.wakeRev += 1;
-            // Композитор може зняти блокування сам (niri — якщо воно прийшло, коли сеанс
-            // уже засинав). Тоді екран відкритий, а locked лишався true, і всі наступні
-            // блокування (hypridle, Super+L) мовчки нічого не робили. Синхронізуємо стан
-            // і одразу блокуємо знову, не більше трьох спроб поспіль.
-            if (!sessionLock.locked) root.dropped();
+            root.checkLock();
         }
     }
+
+    // Композитор може зняти блокування сам (niri — якщо воно прийшло, коли сеанс уже
+    // засинав). Тоді екран відкритий, а locked лишався true, і всі наступні блокування
+    // мовчки нічого не робили. Але одразу після запиту блокування ще не підтверджене
+    // (а під час засинання niri підтверджує його лише після пробудження), тож рахуємо
+    // блокування знятим, лише коли воно вже діяло і потім зникло на 3 с поспіль.
+    // Миттєве повторне блокування niri сприймав як помилку протоколу і відключав оболонку,
+    // тому нова спроба — через 2 с, не більше трьох поспіль.
+    property bool lockSeen: false
+    property int lockMissing: 0
     property int relockTries: 0
+    function checkLock() {
+        if (sessionLock.locked) {
+            lockSeen = true;
+            lockMissing = 0;
+        } else if (lockSeen && ++lockMissing >= 3) {
+            dropped();
+        }
+    }
     function dropped() {
         console.warn("Lock: композитор зняв блокування, спроба " + (relockTries + 1));
         locked = false;
@@ -46,7 +60,7 @@ Scope {
         relockTries += 1;
         relockTimer.restart();
     }
-    Timer { id: relockTimer; interval: 500; onTriggered: root.lock() }
+    Timer { id: relockTimer; interval: 2000; onTriggered: if (!root.locked) root.lock() }
 
     // Перед блокуванням знімаємо кожен монітор (grim) — екран блокування показує
     // цей знімок сильно розмитим. Файли в $XDG_RUNTIME_DIR (tmpfs, доступ лише власнику),
@@ -79,6 +93,8 @@ Scope {
     }
     property int layoutBefore: -1
     onLockedChanged: {
+        lockSeen = false;
+        lockMissing = 0;
         if (locked) return;
         Quickshell.execDetached(["rm", "-rf", snapDir]);
         if (layoutBefore > 0) Compositor.switchLayout(layoutBefore);
