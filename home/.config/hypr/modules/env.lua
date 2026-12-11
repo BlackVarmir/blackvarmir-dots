@@ -33,8 +33,10 @@ hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 
--- Qt-застосунки беруть палітру Varmir, шрифти і значки з qt6ct
-hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
+-- Qt-застосунки беруть світлу/темну схему з xdg-desktop-portal (color-scheme). З qt6ct Qt
+-- не знав, що тема темна, і, наприклад, Telegram/AyuGram з «Auto-night mode: System»
+-- лишався світлим. Те саме для systemd і niri — у ~/.config/environment.d/.
+hl.env("QT_QPA_PLATFORMTHEME", "xdgdesktopportal")
 
 -- Нативний Wayland для Qt і Electron (VS Code, Discord, Obsidian тощо)
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
