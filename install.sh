@@ -326,6 +326,11 @@ EOF
 fi
 if live; then sudo systemctl daemon-reload; fi
 
+# Програми з автозапуску стартують після xdg-desktop-portal, інакше частина з них
+# (Telegram/AyuGram та ін.) не бачить темної теми до перезапуску
+sudo install -Dm644 "$REPO_DIR/system/systemd/user/app-.service.d/blackvarmir-portal.conf" \
+    /etc/systemd/user/app-.service.d/blackvarmir-portal.conf
+
 step "Конфіги"
 mkdir -p "$HOME/.config"
 link() {
