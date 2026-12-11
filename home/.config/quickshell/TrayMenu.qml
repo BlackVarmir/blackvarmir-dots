@@ -20,7 +20,11 @@ PopupWindow {
         anchorItem = anchor;
         visible = true;
     }
+    // Коли меню закрив клік по самому значку, toggle() не має відкрити його знову
+    property var closedItem: null
+    property double closedAt: 0
     function close() {
+        if (trayItem) { closedItem = trayItem; closedAt = Date.now(); }
         visible = false;
         stack = [];
         trayItem = null;
@@ -28,6 +32,7 @@ PopupWindow {
     }
     function toggle(item, anchor) {
         if (visible && trayItem === item) close();
+        else if (closedItem === item && Date.now() - closedAt < 400) closedItem = null;
         else open(item, anchor);
     }
     function activate(entry) {
@@ -47,7 +52,8 @@ PopupWindow {
     anchor.rect.height: anchorItem ? anchorItem.height + 10 : 0
     anchor.edges: Edges.Bottom
     anchor.gravity: Edges.Bottom
-    // Клік повз меню закриває його
+    // Клік повз меню закриває його (по вікнах — сам композитор; по панелі — Bar.qml,
+    // бо клік по іншій поверхні оболонки Wayland не вважає кліком «повз»)
     grabFocus: true
     onVisibleChanged: if (!visible && trayItem) close()
 

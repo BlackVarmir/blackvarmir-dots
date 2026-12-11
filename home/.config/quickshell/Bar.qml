@@ -331,6 +331,14 @@ PanelWindow {
 
     // Меню значків трею (своє, а не системне меню Qt, див. TrayMenu.qml)
     TrayMenu { id: trayMenu }
+    // Будь-який клік по панелі, поки меню відкрите, закриває його і йде далі
+    MouseArea {
+        anchors.fill: parent
+        z: 1000
+        enabled: trayMenu.visible
+        acceptedButtons: Qt.AllButtons
+        onPressed: mouse => { trayMenu.close(); mouse.accepted = false; }
+    }
 
     // ───────────── Право (клік відкриває центр керування) ─────────────
     Island {
