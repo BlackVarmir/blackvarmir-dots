@@ -1,0 +1,84 @@
+#!/bin/sh
+# Сторож оболонки Quickshell.
+# Quickshell сам перезавантажує QML при зміні файлів, але після git switch/pull гаряче
+# перезавантаження іноді не вдається (наприклад, новий .qml-файл ще «не тип»), і тоді
+# оболонка тихо лишається на старій версії коду. Сторож бачить у журналі
+# «Failed to load configuration», чекає, поки файли вляжуться, і, якщо оболонка сама не
+# оговталась, перезапускає її повністю. Якщо і після перезапуску конфіг не завантажився
+# (справжня помилка в коді), пробує ще раз через 10 с, а далі чекає наступних змін.
+# Журнал сторожа: journalctl --user -t bv-qs-watch
+set -u
+
+log() { logger -t bv-qs-watch "$*" 2>/dev/null; }
+
+# PID першого запущеного екземпляра оболонки
+qs_pid() { qs list 2>/dev/null | awk '/Process ID:/ { print $3; exit }'; }
+
+# Останній підсумок перезавантаження в журналі екземпляра: loaded | failed | (порожньо)
+last_state() {
+    qs log --pid "$1" 2>/dev/null \
+        | grep -E "Configuration Loaded|Failed to load configuration" | tail -1 \
+        | grep -q "Failed" && echo failed || echo loaded
+}
+
+start_qs() {
+    if [ -n "${NIRI_SOCKET:-}" ]; then
+        niri msg action spawn -- qs
+    else
+        qs -d >/dev/null 2>&1
+    fi
+}
+
+# Повний перезапуск; повертає 0, якщо нова оболонка завантажила конфіг
+restart_qs() {
+    pkill -x qs 2>/dev/null
+    pkill -x quickshell 2>/dev/null
+    sleep 1
+    start_qs
+    i=0
+    while [ $i -lt 15 ]; do
+        sleep 1
+        i=$((i + 1))
+        p=$(qs_pid)
+        [ -n "$p" ] || continue
+        if qs log --pid "$p" 2>/dev/null | grep -q "Configuration Loaded"; then return 0; fi
+        if qs log --pid "$p" 2>/dev/null | grep -q "Failed to load configuration"; then return 1; fi
+    done
+    return 1
+}
+
+# Чекає наступної (після вже побачених seen) невдалої спроби в журналі екземпляра і друкує
+# їхню кількість. qs log -f читає журнал від початку і живе, поки живе екземпляр, тож після
+# знахідки зупиняємо його самі.
+wait_failure() {
+    qs log -f --pid "$1" 2>/dev/null | {
+        awk -v n="$2" '/Failed to load configuration/ { if (++c > n) { print c; exit } }'
+        pkill -f "qs log -f --pid $1" 2>/dev/null
+    }
+}
+
+seen=0
+watched=""
+while :; do
+    pid=$(qs_pid)
+    if [ -z "$pid" ]; then sleep 5; continue; fi
+    [ "$pid" = "$watched" ] || { watched=$pid; seen=0; }
+
+    c=$(wait_failure "$pid" "$seen")
+    if [ -z "$c" ]; then sleep 2; continue; fi
+    seen=$c
+
+    # Файли могли ще змінюватися (git, редактор): даємо їм улягтися
+    sleep 4
+    kill -0 "$pid" 2>/dev/null || continue
+    [ "$(last_state "$pid")" = loaded ] && continue
+
+    log "гаряче перезавантаження не вдалося, перезапускаю оболонку"
+    if restart_qs; then
+        log "оболонку перезапущено"
+    else
+        log "конфіг не завантажився, ще одна спроба через 10 с"
+        sleep 10
+        restart_qs && log "оболонку перезапущено з другої спроби" || log "конфіг з помилкою; чекаю змін у файлах"
+    fi
+done
